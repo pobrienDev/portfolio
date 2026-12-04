@@ -51,7 +51,7 @@
     if(!cardEls.length){ return null; }
     var TRACKS = [
       { key: 'identity', name: 'Identity & cloud', col: [232, 163, 61] },
-      { key: 'data', name: 'Data pipelines', col: [167, 139, 250] },
+      { key: 'data', name: 'Data pipelines', col: [187, 166, 255] },
       { key: 'fs', name: 'Full-stack', col: [92, 196, 207] }
     ];
     var section = document.createElement('section');
@@ -207,7 +207,7 @@
           var y = n.p[1] * cx - z * sx; z = n.p[1] * sx + z * cx;
           var k = cam / (cam + z) * fit;
           n.sx = mw / 2 + x * k; n.sy = mh / 2 + y * k; n.k = k; n.z = z;
-          n.a = clamp(0.62 - z / 640, 0.22, 1);
+          n.a = clamp(0.72 - z / 900, n.kind === 'track' ? 0.85 : n.kind === 'project' ? 0.6 : 0.4, 1);   // gentle depth fade, so the far system is not washed out
         }
         c2.clearRect(0, 0, mw, mh);
         // orbit rings: one per project, around its track's star
@@ -335,9 +335,9 @@
     c.fillStyle = gr; c.fillRect(0, 0, 96, 96);
     return s;
   }
-  var AMBER = [232, 163, 61], TEAL = [92, 196, 207], VIOLET = [167, 139, 250], tintCol = TEAL;
+  var AMBER = [232, 163, 61], TEAL = [92, 196, 207], VIOLET = [187, 166, 255], tintCol = TEAL;
   var sprA = sprite(232, 163, 61), sprT = sprite(92, 196, 207);
-  sprW = sprite(231, 235, 239); sprV = sprite(167, 139, 250);
+  sprW = sprite(231, 235, 239); sprV = sprite(187, 166, 255);
 
   // ---------- state ----------
   var W = 0, H = 0, DPR = 1, F = 600;
