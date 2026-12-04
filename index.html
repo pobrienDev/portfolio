@@ -41,6 +41,9 @@
     --accent-2: #5CC4CF;          /* cool accent for the full-stack track */
     --accent-2-dim: #3E939C;
     --accent-2-soft: rgba(92,196,207,0.12);
+    --accent-3: #A78BFA;          /* violet accent for the data-pipelines track */
+    --accent-3-dim: #7C66C4;
+    --accent-3-soft: rgba(167,139,250,0.12);
     --max-w: 880px;
   }
 
@@ -305,6 +308,10 @@
     background: var(--accent-2);
     border-color: var(--accent-2);
   }
+  .track-filter button[data-track="data"][aria-pressed="true"]{
+    background: var(--accent-3);
+    border-color: var(--accent-3);
+  }
   .track-filter button:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; }
   /* Only the selected track is shown; "All" shows everything */
   .project-grid[data-show="identity"] .project-card.fs,
@@ -335,6 +342,12 @@
     --accent: var(--accent-2);
     --accent-dim: var(--accent-2-dim);
     --accent-soft: var(--accent-2-soft);
+  }
+  /* Data-pipelines track: violet inside these cards */
+  .project-card.data{
+    --accent: var(--accent-3);
+    --accent-dim: var(--accent-3-dim);
+    --accent-soft: var(--accent-3-soft);
   }
   .project-card .shot{
     display: block;

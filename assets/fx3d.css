@@ -114,7 +114,7 @@ html.fx.fx-home section h2, html.fx.fx-home footer h2{ text-shadow: 0 2px 18px r
 html.fx .track-filter button{ background: rgba(23,29,38,0.9); }
 html.fx .track-filter button[aria-pressed="true"]{ background: var(--accent); }
 html.fx .track-filter button[data-track="fs"][aria-pressed="true"]{ background: var(--accent-2); }
-html.fx .track-filter button[data-track="data"][aria-pressed="true"]{ background: #A78BFA; border-color: #A78BFA; color: var(--bg); }
+html.fx .track-filter button[data-track="data"][aria-pressed="true"]{ background: var(--accent-3, #A78BFA); }
 
 /* Project map: a dendrimer of the projects. Canvas for the structure, real links for the labels. */
 .fx-map{ display: none; }
