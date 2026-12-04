@@ -220,7 +220,7 @@
         turning = true;
       },
       resize: function(){
-        var narrow = stage.clientWidth < 640, top = 26;
+        var narrow = stage.clientWidth < 640, top = 64;        // room above for the centre star and its glow
         systems.forEach(function(s){
           // a band per system: tall enough for its names, and the system scaled to sit inside it
           var bh = Math.max((s.count + 1) * ROW + 8, 112);
@@ -271,7 +271,7 @@
           // each node is placed inside its own system's band, turned and tilted about that system's star
           for(i = 0; i < mnodes.length; i++){
             n = mnodes[i];
-            if(!n.sys){ n.sx = SX; n.sy = 10; n.k = 0.7; n.z = 0; n.a = 1; continue; }
+            if(!n.sys){ n.sx = SX; n.sy = 36; n.k = 0.7; n.z = 0; n.a = 1; continue; }
             var q3 = local3(n.sys, n.lp[0], n.lp[1], n.lp[2]);
             n.sx = q3[0]; n.sy = q3[1]; n.z = q3[2]; n.k = 0.82 * q3[3];
             n.a = clamp(0.85 - q3[2] / 420, 0.5, 1) * n.f;
