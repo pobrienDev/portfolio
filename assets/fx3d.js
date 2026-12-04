@@ -289,7 +289,7 @@
   (function build(){
     for(var i = 0; i < NC; i++){
       var ang = rnd() * Math.PI * 2, rad = 280 + rnd() * 900;
-      var c = { z: (i / NC) * DEPTH + rnd() * 100, x: Math.cos(ang) * rad * 1.3, y: Math.sin(ang) * rad * 0.74, teal: rnd() < 0.3, rel: 0 };
+      var c = { z: (i / NC) * DEPTH + rnd() * 100, x: Math.cos(ang) * rad * 1.3, y: Math.sin(ang) * rad * 0.74, ci: (rnd(), i % 3), rel: 0 };   // colours take turns, so the three stay even
       clusters.push(c);
       var hub = { c: c, x: c.x, y: c.y, dz: 0, r: 5.2, hub: true, ph: rnd() * 6.28 };
       nodes.push(hub);
@@ -316,7 +316,7 @@
     var ND = (small ? 60 : 200) * (home ? 1 : 0.6);
     for(var m = 0; m < ND; m++){
       var da = rnd() * 6.28, dr = 60 + rnd() * 1300;
-      var dc = { z: rnd() * DEPTH, x: 0, y: 0, teal: rnd() < 0.5, rel: 0 };
+      var dc = { z: rnd() * DEPTH, x: 0, y: 0, ci: (rnd(), m % 3), rel: 0 };
       clusters.push(dc);
       nodes.push({ c: dc, x: Math.cos(da) * dr * 1.3, y: Math.sin(da) * dr * 0.8, dz: 0, r: 0.9 + rnd() * 0.9, hub: false, dust: true, ph: rnd() * 6.28 });
     }
@@ -335,7 +335,7 @@
     c.fillStyle = gr; c.fillRect(0, 0, 96, 96);
     return s;
   }
-  var AMBER = [232, 163, 61], TEAL = [92, 196, 207], VIOLET = [187, 166, 255], tintCol = TEAL;
+  var AMBER = [232, 163, 61], TEAL = [92, 196, 207], VIOLET = [187, 166, 255], tintCol = TEAL, COLS = [AMBER, VIOLET, TEAL];
   var sprA = sprite(232, 163, 61), sprT = sprite(92, 196, 207);
   sprW = sprite(231, 235, 239); sprV = sprite(187, 166, 255);
 
@@ -372,7 +372,7 @@
     var a = 1 - z2 / FAR; a = Math.pow(a, 1.45) * (z2 < 200 ? (z2 - NEAR) / 170 : 1);
     n.a = a; n.v = a > 0.01 && n.sx > -200 && n.sx < W + 200 && n.sy > -200 && n.sy < H + 200;
   }
-  function rgb(n){ return tint > 0.6 ? tintCol : n.c.teal ? TEAL : AMBER; }
+  function rgb(n){ return tint > 0.6 ? tintCol : COLS[n.c.ci]; }
   function draw(time, dt){
     var target = window.scrollY * SCROLL + drift + kick;
     camZ += (target - camZ) * Math.min(1, dt * 14);   // follow the scroll closely; a loose follow reads as lag
@@ -551,8 +551,8 @@
   [].forEach.call(document.querySelectorAll('.track-filter button'), function(b){
     b.addEventListener('click', function(){
       var t = b.getAttribute('data-track');
-      tintT = (t === 'fs' || t === 'data') ? 1 : 0;      // the scene takes the selected track's colour
-      if(tintT){ tintCol = t === 'data' ? VIOLET : TEAL; }
+      tintT = (t === 'fs' || t === 'data' || t === 'identity') ? 1 : 0;      // the scene takes the selected track's colour
+      if(tintT){ tintCol = t === 'data' ? VIOLET : t === 'fs' ? TEAL : AMBER; }
       kick += 520;                          // a short burst forward when the track changes
     });
   });
