@@ -72,8 +72,8 @@
     function fillTip(n){
       var tg = n.card.querySelector('.tagline'), tags = n.card.querySelectorAll('.stack-tags span'), i;
       tip.textContent = '';
-      // cards without a one-line summary fall back to the start of their first bullet
-      var txt = tg ? tg.textContent : ((n.card.querySelector('li') || {}).textContent || '');
+      // a card can carry its own preview line; otherwise its summary, or the start of its first bullet
+      var txt = n.card.getAttribute('data-preview') || (tg ? tg.textContent : ((n.card.querySelector('li') || {}).textContent || ''));
       txt = txt.replace(/\s+/g, ' ').trim();
       if(txt.length > 175){
         var stop = txt.lastIndexOf('. ', 175);                // end on a whole sentence when one fits
