@@ -37,7 +37,7 @@
     win.appendChild(glass); win.appendChild(bar); win.appendChild(inner); win.appendChild(glare);
     heroWrap.appendChild(win);
     var hint = document.createElement('div'); hint.className = 'fx-hint mono'; hint.setAttribute('aria-hidden', 'true');
-    hint.innerHTML = 'move the pointer &middot; <b>scroll to fly in</b>';
+    hint.innerHTML = 'hover the window &middot; <b>scroll to fly in</b>';
     heroWrap.appendChild(hint);
   }
 
@@ -112,6 +112,7 @@
   var yaw = 0, pitch = 0, mx = -1, my = -1, pointerSeen = false, fine = false;
   var overHero = false, hoverCard = null;
   var wrx = 16, wry = -10, wz = -260;          // hero window swoops in from here
+  var trx = 0, tryy = 0, heroMoving = true;    // target tilt, set by the pointer
   var tilts = [];                              // cards that are tilted or settling back
   var running = false, raf = 0, last = 0, heroEnd = 0;
 
@@ -211,20 +212,29 @@
   }
 
   // ---------- hero window + card hover (home page only) ----------
-  function heroTilt(time, dt){
-    var trx, tryy;
-    if(overHero && fine){
-      var r = win.getBoundingClientRect();
-      var u = clamp((mx - r.left) / r.width, -0.2, 1.2) - 0.5, v = clamp((my - r.top) / r.height, -0.2, 1.2) - 0.5;
-      tryy = u * 11; trx = -v * 8;
-      win.style.setProperty('--gx', ((u + 0.5) * 100).toFixed(1) + '%');
-      win.style.setProperty('--gy', ((v + 0.5) * 100).toFixed(1) + '%');
-    } else {
-      tryy = Math.sin(time * 0.00055) * 3.4; trx = 1.2 + Math.cos(time * 0.00043) * 1.5;
-    }
-    var kf = Math.min(1, dt * 4.5);
+  // The hero window is still unless the pointer is moving over it. The target tilt is set
+  // in the pointermove handler, never while scrolling, and the transform is only written
+  // while the window is still settling.
+  function heroTilt(dt){
+    var kf = Math.min(1, dt * 6);
     wrx += (trx - wrx) * kf; wry += (tryy - wry) * kf; wz += (0 - wz) * Math.min(1, dt * 2.6);
-    win.style.transform = 'translateZ(' + wz.toFixed(1) + 'px) rotateX(' + wrx.toFixed(2) + 'deg) rotateY(' + wry.toFixed(2) + 'deg)';
+    if(Math.abs(trx - wrx) < 0.01 && Math.abs(tryy - wry) < 0.01 && Math.abs(wz) < 0.3){
+      if(heroMoving){ wrx = trx; wry = tryy; wz = 0; win.style.transform = (trx || tryy) ? tiltCss() : ''; heroMoving = false; }
+      return;
+    }
+    heroMoving = true;
+    win.style.transform = tiltCss();
+  }
+  function tiltCss(){
+    return 'translateZ(' + wz.toFixed(1) + 'px) rotateX(' + wrx.toFixed(2) + 'deg) rotateY(' + wry.toFixed(2) + 'deg)';
+  }
+  function aimHero(){
+    if(!(overHero && fine)){ trx = 0; tryy = 0; return; }
+    var r = win.getBoundingClientRect();
+    var u = clamp((mx - r.left) / r.width, 0, 1) - 0.5, v = clamp((my - r.top) / r.height, 0, 1) - 0.5;
+    tryy = u * 9; trx = -v * 6;
+    win.style.setProperty('--gx', ((u + 0.5) * 100).toFixed(1) + '%');
+    win.style.setProperty('--gy', ((v + 0.5) * 100).toFixed(1) + '%');
   }
   // Cards stay where the layout puts them. The one under the pointer leans toward it and
   // catches a highlight, then settles flat again.
@@ -263,7 +273,7 @@
     var dt = Math.min(0.05, (time - last) / 1000 || 0.016); last = time;
     draw(time, dt);
     if(home){
-      if(window.scrollY < heroEnd){ heroTilt(time, dt); }   // no tilt work once the hero is off screen
+      if(window.scrollY < heroEnd){ heroTilt(dt); }   // no tilt work once the hero is off screen
       cardTilt(dt);
     }
     raf = window.requestAnimationFrame(frame);
@@ -279,7 +289,7 @@
   function stop(){
     running = false; window.cancelAnimationFrame(raf);
     root.classList.remove('fx');
-    if(win){ win.style.transform = ''; }
+    if(win){ win.style.transform = ''; wrx = wry = wz = 0; heroMoving = false; }
     tilts.forEach(function(t){ t.el.style.transform = ''; t.el.style.removeProperty('--go'); });
     tilts = [];
     ctx.clearRect(0, 0, W, H);
@@ -290,10 +300,13 @@
     mx = e.clientX; my = e.clientY; pointerSeen = true; fine = e.pointerType === 'mouse';
     if(!home){ return; }
     var t = e.target;
-    overHero = !!(t && t.closest && t.closest('.hero'));
+    overHero = !!(t && t.closest && t.closest('.win3d'));
+    aimHero();
     hoverCard = t && t.closest ? t.closest('.project-card') : null;
   }, { passive: true });
-  document.addEventListener('pointerleave', function(){ pointerSeen = false; overHero = false; hoverCard = null; });
+  document.addEventListener('pointerleave', function(){ pointerSeen = false; overHero = false; hoverCard = null; trx = 0; tryy = 0; });
+  // scrolling moves the window out from under a resting pointer: let it settle flat
+  window.addEventListener('scroll', function(){ if(overHero){ overHero = false; trx = 0; tryy = 0; } }, { passive: true });
   window.addEventListener('resize', function(){ if(running){ resize(); } });
   document.addEventListener('visibilitychange', function(){
     if(!on){ return; }
