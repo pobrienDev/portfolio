@@ -4,12 +4,12 @@
 
 #scene{ position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; display: none; }
 html.fx #scene{ display: block; }
-html.fx body{
+/* The glows sit on the fixed canvas, not on the body: a fixed-attachment body background
+   repaints the whole page on every scroll frame. */
+html.fx #scene{
   background:
     radial-gradient(900px 600px at 12% 8%, rgba(232,163,61,0.07), transparent 65%),
-    radial-gradient(900px 700px at 92% 78%, rgba(92,196,207,0.06), transparent 65%),
-    var(--bg);
-  background-attachment: fixed;
+    radial-gradient(900px 700px at 92% 78%, rgba(92,196,207,0.06), transparent 65%);
 }
 html.fx section, html.fx main, html.fx footer{ position: relative; z-index: 1; }
 
@@ -46,9 +46,7 @@ html.fx .win3d-glass{
   display: block;
   position: absolute; inset: 0;
   border-radius: 12px;
-  background: linear-gradient(160deg, rgba(27,34,45,0.93), rgba(17,21,28,0.90));
-  -webkit-backdrop-filter: blur(10px) saturate(1.15);
-          backdrop-filter: blur(10px) saturate(1.15);
+  background: linear-gradient(160deg, rgba(27,34,45,0.95), rgba(17,21,28,0.93));
   border: 1px solid var(--border);
   box-shadow: 0 50px 90px -50px rgba(0,0,0,0.95), 0 0 0 1px rgba(232,163,61,0.05), inset 0 1px 0 rgba(255,255,255,0.04);
 }
@@ -107,9 +105,7 @@ html.fx .project-card::after{
 }
 html.fx .about-grid{
   position: relative;
-  background: rgba(23,29,38,0.80);
-  -webkit-backdrop-filter: blur(8px);
-          backdrop-filter: blur(8px);
+  background: rgba(23,29,38,0.88);
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 26px 28px;
@@ -136,16 +132,12 @@ html.fx.fx-read main.wrap::before{
   html.fx.fx-read main.wrap::before{ left: -56px; right: -56px; }
 }
 html.fx.fx-read .terminal{
-  background: rgba(11,14,19,0.82);
-  -webkit-backdrop-filter: blur(8px);
-          backdrop-filter: blur(8px);
+  background: rgba(11,14,19,0.88);
   box-shadow: 0 30px 60px -44px rgba(0,0,0,0.95);
 }
 html.fx.fx-read .terminal figcaption{ background: rgba(30,37,48,0.78); }
 html.fx.fx-read .decision, html.fx.fx-read .facts li, html.fx.fx-read .diagram{
-  background: rgba(23,29,38,0.78);
-  -webkit-backdrop-filter: blur(8px);
-          backdrop-filter: blur(8px);
+  background: rgba(23,29,38,0.86);
 }
 html.fx.fx-read .decision, html.fx.fx-read .diagram{ box-shadow: 0 24px 50px -40px rgba(0,0,0,0.9); }
 html.fx.fx-read footer{ background: linear-gradient(180deg, rgba(16,20,26,0) 0%, rgba(16,20,26,0.85) 40%); }
