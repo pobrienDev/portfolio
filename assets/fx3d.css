@@ -163,7 +163,8 @@ html.fx .project-card.fx-ping{ box-shadow: 0 0 0 2px var(--accent), 0 30px 60px 
   html.fx .fx-map-tip{ width: 264px; }
   html.fx .fx-map-tip p{ font-size: 12.5px; }
   html.fx .fx-map-label{ font-size: 10.5px; padding: 1px 5px; }
-  html.fx .fx-map-label.is-project{ font-size: 11px; padding: 3px 7px; background: rgba(16,20,26,0.9); }
+  html.fx .fx-map-label.is-project{ font-size: 11px; padding: 3px 7px; }
+  html.fx .fx-map-label.is-project:not(.is-hot):not(:focus-visible){ background: rgba(16,20,26,0.9); }   /* must not override the highlighted fill */
   html.fx .fx-map-label.is-track{ font-size: 10.5px; padding: 3px 2px; }
 }
 
