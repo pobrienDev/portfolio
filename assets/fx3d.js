@@ -62,7 +62,7 @@
     projects.parentNode.insertBefore(section, projects);
     var stage = section.querySelector('.fx-map-stage'), cv = stage.querySelector('canvas'), c2 = cv.getContext('2d');
     var labels = section.querySelector('.fx-map-labels'), hintEl = section.querySelector('.fx-map-hint');
-    // On a narrow screen only the track names show; tapping a dot shows that project's name.
+    // On a narrow screen only the track names show; a project's name appears when it is tapped or hovered.
     var compact = false, picked = null;
     // one preview card, reused: the hovered (or, on a phone, tapped) project's summary and stack
     var tip = document.createElement('div'), tipN = null, tipW = 0, tipH = 0;
@@ -194,8 +194,8 @@
       if(dragged){ return; }
       var p = local(e), n = nearest(p[0], p[1]);
       if(compact){
-        if(n && n.kind === 'project' && picked !== n){ picked = n; hot = n; return; }
         if(!n){ picked = null; hot = null; return; }
+        if(n.kind === 'project'){ picked = n; hot = n; }     // one tap: the name shows and the page goes to the card
       }
       if(n){ activate(n); }
     });
@@ -221,7 +221,7 @@
         var was = compact; compact = mw < 640;
         if(was !== compact || !hintEl._set){
           hintEl._set = true; picked = null;
-          hintEl.innerHTML = compact ? 'tap a dot for its name &middot; <b>tap the name to open</b>' : 'drag to turn &middot; <b>click a project</b>';
+          hintEl.innerHTML = compact ? 'drag to turn &middot; <b>tap a project</b>' : 'drag to turn &middot; <b>click a project</b>';
           for(var i = 0; i < mnodes.length; i++){ if(mnodes[i].el){ mnodes[i].el.style.pointerEvents = ''; mnodes[i].el._w = 0; } }
         }
       },
@@ -284,7 +284,7 @@
           c2.beginPath(); c2.arc(n.sx, n.sy, Math.max(1, r), 0, 6.2832); c2.fill();
           if(n.el && compact && n.kind === 'project'){
             // hidden until picked; then centred under its dot and kept inside the stage
-            var show = picked === n;
+            var show = picked === n || hot === n;            // tapped, or under a mouse on a narrow window
             n.el.style.pointerEvents = show ? 'auto' : 'none';
             n.el.style.opacity = show ? '1' : '0';
             if(show){
@@ -302,7 +302,7 @@
             if(n.el._on !== !!on){ n.el._on = !!on; n.el.classList.toggle('is-hot', !!on); }
           }
         }
-        var want = compact ? picked : (hot && hot.kind === 'project' && !drag ? hot : null);
+        var want = compact ? (hot && hot.kind === 'project' ? hot : picked) : (hot && hot.kind === 'project' && !drag ? hot : null);
         if(want !== tipN){
           tipN = want;
           if(want){ fillTip(want); }
