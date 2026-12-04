@@ -51,7 +51,7 @@
     if(!cardEls.length){ return null; }
     var TRACKS = [
       { key: 'identity', name: 'Identity & cloud', col: [232, 163, 61] },
-      { key: 'data', name: 'Data pipelines', col: [231, 235, 239] },
+      { key: 'data', name: 'Data pipelines', col: [167, 139, 250] },
       { key: 'fs', name: 'Full-stack', col: [92, 196, 207] }
     ];
     var section = document.createElement('section');
@@ -75,6 +75,7 @@
       el.addEventListener('pointerleave', function(){ if(hot === n){ hot = null; } });
       el.addEventListener('focus', function(){ hot = n; });
       el.addEventListener('blur', function(){ if(hot === n){ hot = null; } });
+      if(n.col){ el.style.setProperty('--tc', 'rgb(' + n.col.join(',') + ')'); }   // each track keeps its own colour
       labels.appendChild(el); n.el = el;
     }
     var core = add({ p: [0, 0, 0], r: 9, col: [231, 235, 239], kind: 'core' });
@@ -225,7 +226,7 @@
           if(n.kind !== 'tip'){
             var g = r * (on ? 6 : 4.2);
             c2.globalAlpha = n.a * (on ? 1 : 0.75);
-            c2.drawImage(n.col === TRACKS[2].col ? sprT : n.col === TRACKS[0].col ? sprA : sprW, n.sx - g, n.sy - g, g * 2, g * 2);
+            c2.drawImage(n.col === TRACKS[2].col ? sprT : n.col === TRACKS[0].col ? sprA : n.col === TRACKS[1].col ? sprV : sprW, n.sx - g, n.sy - g, g * 2, g * 2);
             c2.globalAlpha = 1;
           }
           c2.fillStyle = 'rgba(' + n.col[0] + ',' + n.col[1] + ',' + n.col[2] + ',' + n.a.toFixed(3) + ')';
@@ -242,7 +243,7 @@
       }
     };
   }
-  var sprW = null;
+  var sprW = null, sprV = null;
   if(home){ map = buildMap(); }
 
   // ---------- toggle ----------
@@ -310,9 +311,9 @@
     c.fillStyle = gr; c.fillRect(0, 0, 96, 96);
     return s;
   }
-  var AMBER = [232, 163, 61], TEAL = [92, 196, 207];
+  var AMBER = [232, 163, 61], TEAL = [92, 196, 207], VIOLET = [167, 139, 250], tintCol = TEAL;
   var sprA = sprite(232, 163, 61), sprT = sprite(92, 196, 207);
-  sprW = sprite(231, 235, 239);
+  sprW = sprite(231, 235, 239); sprV = sprite(167, 139, 250);
 
   // ---------- state ----------
   var W = 0, H = 0, DPR = 1, F = 600;
@@ -347,7 +348,7 @@
     var a = 1 - z2 / FAR; a = Math.pow(a, 1.45) * (z2 < 200 ? (z2 - NEAR) / 170 : 1);
     n.a = a; n.v = a > 0.01 && n.sx > -200 && n.sx < W + 200 && n.sy > -200 && n.sy < H + 200;
   }
-  function rgb(n){ return (n.c.teal || tint > 0.6) ? TEAL : AMBER; }
+  function rgb(n){ return tint > 0.6 ? tintCol : n.c.teal ? TEAL : AMBER; }
   function draw(time, dt){
     var target = window.scrollY * SCROLL + drift + kick;
     camZ += (target - camZ) * Math.min(1, dt * 14);   // follow the scroll closely; a loose follow reads as lag
@@ -402,7 +403,7 @@
       if(n.hub || r > 2.2){
         var g = r * (n.hub ? 8 : 5);
         ctx.globalAlpha = clamp(n.a * tw * (n.hub ? 0.95 : 0.6), 0, 1);
-        ctx.drawImage(colr === TEAL ? sprT : sprA, n.sx - g, n.sy - g, g * 2, g * 2);
+        ctx.drawImage(colr === TEAL ? sprT : colr === VIOLET ? sprV : sprA, n.sx - g, n.sy - g, g * 2, g * 2);
         ctx.globalAlpha = 1;
       }
       ctx.fillStyle = 'rgba(' + colr[0] + ',' + colr[1] + ',' + colr[2] + ',' + clamp(n.a * tw * (n.dust ? 0.55 : 0.95), 0, 1).toFixed(3) + ')';
@@ -526,7 +527,8 @@
   [].forEach.call(document.querySelectorAll('.track-filter button'), function(b){
     b.addEventListener('click', function(){
       var t = b.getAttribute('data-track');
-      tintT = t === 'fs' ? 1 : t === 'data' ? 0.5 : 0;
+      tintT = (t === 'fs' || t === 'data') ? 1 : 0;      // the scene takes the selected track's colour
+      if(tintT){ tintCol = t === 'data' ? VIOLET : TEAL; }
       kick += 520;                          // a short burst forward when the track changes
     });
   });
