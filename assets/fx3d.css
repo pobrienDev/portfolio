@@ -114,6 +114,7 @@ html.fx.fx-home section h2, html.fx.fx-home footer h2{ text-shadow: 0 2px 18px r
 html.fx .track-filter button{ background: rgba(23,29,38,0.9); }
 html.fx .track-filter button[aria-pressed="true"]{ background: var(--accent); }
 html.fx .track-filter button[data-track="fs"][aria-pressed="true"]{ background: var(--accent-2); }
+html.fx .track-filter button[data-track="data"][aria-pressed="true"]{ background: var(--accent-3, #A78BFA); }
 
 /* Project map: a dendrimer of the projects. Canvas for the structure, real links for the labels. */
 .fx-map{ display: none; }
@@ -136,8 +137,8 @@ html.fx .fx-map-label{
   opacity: 0;            /* the script places and reveals each label on its first frame */
   will-change: transform;
 }
-html.fx .fx-map-label.is-track{ font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-dim); background: none; border-color: transparent; }
-html.fx .fx-map-label.is-hot, html.fx .fx-map-label:focus-visible{ color: var(--bg); background: var(--accent); border-color: var(--accent); outline: none; }
+html.fx .fx-map-label.is-track{ font-size: 10.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--tc, var(--text-dim)); background: none; border-color: transparent; }
+html.fx .fx-map-label.is-hot, html.fx .fx-map-label:focus-visible{ color: var(--bg); background: var(--tc, var(--accent)); border-color: var(--tc, var(--accent)); outline: none; }
 html.fx .fx-map-hint{ margin: 4px 0 0; text-align: center; font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-dim); opacity: 0.75; }
 html.fx .fx-map-hint b{ color: var(--accent); font-weight: 500; }
 html.fx .project-card{ scroll-margin-top: 84px; }

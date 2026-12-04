@@ -51,7 +51,7 @@
     if(!cardEls.length){ return null; }
     var TRACKS = [
       { key: 'identity', name: 'Identity & cloud', col: [232, 163, 61] },
-      { key: 'data', name: 'Data pipelines', col: [231, 235, 239] },
+      { key: 'data', name: 'Data pipelines', col: [167, 139, 250] },
       { key: 'fs', name: 'Full-stack', col: [92, 196, 207] }
     ];
     var section = document.createElement('section');
@@ -63,7 +63,7 @@
     var stage = section.querySelector('.fx-map-stage'), cv = stage.querySelector('canvas'), c2 = cv.getContext('2d');
     var labels = section.querySelector('.fx-map-labels');
 
-    var mnodes = [], medges = [];
+    var mnodes = [], medges = [], rings = [];
     function add(n){ mnodes.push(n); return n; }
     function norm(v){ var l = Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }
     function cross(a, b){ return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
@@ -75,6 +75,7 @@
       el.addEventListener('pointerleave', function(){ if(hot === n){ hot = null; } });
       el.addEventListener('focus', function(){ hot = n; });
       el.addEventListener('blur', function(){ if(hot === n){ hot = null; } });
+      if(n.col){ el.style.setProperty('--tc', 'rgb(' + n.col.join(',') + ')'); }   // each track keeps its own colour
       labels.appendChild(el); n.el = el;
     }
     var core = add({ p: [0, 0, 0], r: 9, col: [231, 235, 239], kind: 'core' });
@@ -84,36 +85,40 @@
         return k === tr.key;
       });
       if(!mine.length){ return; }
-      var ang = ti * 2.094 + 0.5, d = norm([Math.cos(ang), (ti - 1) * 0.28, Math.sin(ang)]);
-      var u = norm(cross(d, [0, 1, 0])), v = cross(d, u);
-      var tn = add({ p: [d[0] * 125, d[1] * 125, d[2] * 125], r: 6, col: tr.col, kind: 'track', track: tr.key, parent: core });
+      // Each track is its own star system, set well apart from the others: the track is the
+      // star, and its projects sit on one tilted plane at layered distances, like orbits.
+      var ang = ti * 2.094 + 0.5, d = norm([Math.cos(ang), (ti - 1) * 0.3, Math.sin(ang)]);
+      var dist = mine.length > 4 ? 255 : mine.length > 1 ? 205 : 170;
+      var T = [d[0] * dist, d[1] * dist, d[2] * dist];
+      var nrm = norm([0.42 * Math.cos(ang * 1.7 + 1), 1, 0.42 * Math.sin(ang * 1.7 + 1)]);
+      var u = norm(cross(nrm, [0.2, 0, 1])), v = cross(nrm, u);
+      var tn = add({ p: T, r: 7, col: tr.col, kind: 'track', track: tr.key, parent: core });
       medges.push([core, tn]);
       label(tn, tr.name, '#projects', 'is-track');
+      var step = mine.length > 4 ? 31 : 40;
       mine.forEach(function(card, i){
-        var spread = mine.length === 1 ? 0 : mine.length < 4 ? 0.6 : 0.95;
-        var phi = i / mine.length * 6.283 + ti;
-        var pd = norm([d[0] + spread * (Math.cos(phi) * u[0] + Math.sin(phi) * v[0]),
-                       d[1] + spread * (Math.cos(phi) * u[1] + Math.sin(phi) * v[1]),
-                       d[2] + spread * (Math.cos(phi) * u[2] + Math.sin(phi) * v[2])]);
-        var pn = add({ p: [pd[0] * 255, pd[1] * 255, pd[2] * 255], r: 5, col: tr.col, kind: 'project', card: card, parent: tn });
+        var rad = 74 + i * step;                       // one orbit per project, so no two share a distance
+        var th = i * 2.4 + ti * 1.3;                   // golden angle keeps neighbours on opposite sides
+        var cs = Math.cos(th) * rad, sn = Math.sin(th) * rad;
+        var P = [T[0] + cs * u[0] + sn * v[0], T[1] + cs * u[1] + sn * v[1], T[2] + cs * u[2] + sn * v[2]];
+        var pn = add({ p: P, r: 5, col: tr.col, kind: 'project', card: card, parent: tn });
         medges.push([tn, pn]);
+        rings.push({ c: T, u: u, v: v, r: rad, col: tr.col, node: pn });
         var h = card.querySelector('h3');
         if(!card.id){ card.id = 'project-' + (h ? h.textContent : 'p' + i).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
         label(pn, h ? h.textContent : 'Project', '#' + card.id, 'is-project');
-        var pu = norm(cross(pd, [0.3, 1, 0.2])), pv = cross(pd, pu);
-        var tips = Math.min(3, Math.max(2, card.querySelectorAll('.stack-tags span').length > 4 ? 3 : 2));
+        var tips = card.querySelectorAll('.stack-tags span').length > 4 ? 2 : 1;   // moons
         for(var q = 0; q < tips; q++){
-          var ta = q / tips * 6.283 + i;
-          var td = norm([pd[0] + 0.3 * (Math.cos(ta) * pu[0] + Math.sin(ta) * pv[0]),
-                         pd[1] + 0.3 * (Math.cos(ta) * pu[1] + Math.sin(ta) * pv[1]),
-                         pd[2] + 0.3 * (Math.cos(ta) * pu[2] + Math.sin(ta) * pv[2])]);
-          var tip = add({ p: [td[0] * 315, td[1] * 315, td[2] * 315], r: 2, col: tr.col, kind: 'tip', parent: pn });
+          var ta = q * 3.1 + i * 1.9, mr = 17 + q * 7;
+          var tip = add({ p: [P[0] + mr * (Math.cos(ta) * u[0] + Math.sin(ta) * nrm[0]),
+                              P[1] + mr * (Math.cos(ta) * u[1] + Math.sin(ta) * nrm[1]),
+                              P[2] + mr * (Math.cos(ta) * u[2] + Math.sin(ta) * nrm[2])], r: 1.8, col: tr.col, kind: 'tip', parent: pn });
           medges.push([pn, tip]);
         }
       });
     });
 
-    var mw = 0, mh = 0, rotY = 0.6, rotX = 0.22, velY = 0.12, hot = null, drag = null, dragged = false, visible = false;
+    var mw = 0, mh = 0, rotY = 0, rot0 = 0, sway = 0, rotX = 0.52, velY = 0.12, hot = null, drag = null, dragged = false, visible = false;
     function activate(n){
       if(n.kind === 'track'){
         var fb = document.querySelector('.track-filter button[data-track="' + n.track + '"]');
@@ -141,13 +146,13 @@
     }
     function local(e){ var r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
     stage.addEventListener('pointerdown', function(e){
-      drag = { x: e.clientX, y: e.clientY, ry: rotY, rx: rotX, t: e.pointerType }; dragged = false;
+      drag = { x: e.clientX, y: e.clientY, ry: rot0, rx: rotX, t: e.pointerType }; dragged = false;
     });
     window.addEventListener('pointermove', function(e){
       if(drag){
         var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
         if(Math.abs(dx) > 4 || Math.abs(dy) > 4){ dragged = true; stage.classList.add('is-dragging'); }
-        rotY = drag.ry + dx * 0.008;
+        rot0 = drag.ry + dx * 0.008;
         if(drag.t === 'mouse'){ rotX = clamp(drag.rx + dy * 0.006, -0.9, 0.9); }
         velY = 0;
       } else if(visible && e.pointerType === 'mouse' && e.target === cv){
@@ -178,21 +183,39 @@
       },
       draw: function(time, dt){
         if(!visible || !mw){ return; }
-        if(!drag && !hot){ rotY += velY * dt; }
+        // sway side to side instead of spinning, so the three systems stay next to each other
+        if(!drag && !hot){ sway += velY * dt * 2.2; }
+        rotY = rot0 + Math.sin(sway) * 0.38;
         var cy = Math.cos(rotY), sy = Math.sin(rotY), cx = Math.cos(rotX), sx = Math.sin(rotX);
-        var fit = Math.min(mw / 720, mh / 640), cam = 760, i, n, e;
+        var fit = Math.min(mw / 860, mh / 700), cam = 900, i, n, e;
         for(i = 0; i < mnodes.length; i++){
           n = mnodes[i];
           var x = n.p[0] * cy + n.p[2] * sy, z = -n.p[0] * sy + n.p[2] * cy;
           var y = n.p[1] * cx - z * sx; z = n.p[1] * sx + z * cx;
           var k = cam / (cam + z) * fit;
           n.sx = mw / 2 + x * k; n.sy = mh / 2 + y * k; n.k = k; n.z = z;
-          n.a = clamp(0.62 - z / 520, 0.22, 1);
+          n.a = clamp(0.62 - z / 640, 0.22, 1);
         }
         c2.clearRect(0, 0, mw, mh);
+        // orbit rings: one per project, around its track's star
+        c2.lineWidth = 1;
+        for(i = 0; i < rings.length; i++){
+          var rg = rings[i], hotRing = hot && onBranch(rg.node);
+          c2.strokeStyle = 'rgba(' + rg.col[0] + ',' + rg.col[1] + ',' + rg.col[2] + ',' + (hotRing ? 0.5 : 0.13) + ')';
+          c2.beginPath();
+          for(var s = 0; s <= 40; s++){
+            var ra = s / 40 * 6.2832, rc = Math.cos(ra) * rg.r, rs = Math.sin(ra) * rg.r;
+            var px = rg.c[0] + rc * rg.u[0] + rs * rg.v[0], py = rg.c[1] + rc * rg.u[1] + rs * rg.v[1], pz = rg.c[2] + rc * rg.u[2] + rs * rg.v[2];
+            var qx = px * cy + pz * sy, qz = -px * sy + pz * cy;
+            var qy = py * cx - qz * sx; qz = py * sx + qz * cx;
+            var qk = cam / (cam + qz) * fit;
+            if(s){ c2.lineTo(mw / 2 + qx * qk, mh / 2 + qy * qk); } else { c2.moveTo(mw / 2 + qx * qk, mh / 2 + qy * qk); }
+          }
+          c2.stroke();
+        }
         for(i = 0; i < medges.length; i++){
           e = medges[i]; var lit = hot && onBranch(e[1]);
-          var col = e[1].col, al = Math.min(e[0].a, e[1].a) * (lit ? 1 : 0.5);
+          var col = e[1].col, al = Math.min(e[0].a, e[1].a) * (lit ? 1 : e[1].kind === 'project' ? 0.22 : 0.5);
           c2.strokeStyle = 'rgba(' + col[0] + ',' + col[1] + ',' + col[2] + ',' + al.toFixed(3) + ')';
           c2.lineWidth = lit ? 1.8 : 1;
           c2.beginPath(); c2.moveTo(e[0].sx, e[0].sy); c2.lineTo(e[1].sx, e[1].sy); c2.stroke();
@@ -203,7 +226,7 @@
           if(n.kind !== 'tip'){
             var g = r * (on ? 6 : 4.2);
             c2.globalAlpha = n.a * (on ? 1 : 0.75);
-            c2.drawImage(n.col === TRACKS[2].col ? sprT : n.col === TRACKS[0].col ? sprA : sprW, n.sx - g, n.sy - g, g * 2, g * 2);
+            c2.drawImage(n.col === TRACKS[2].col ? sprT : n.col === TRACKS[0].col ? sprA : n.col === TRACKS[1].col ? sprV : sprW, n.sx - g, n.sy - g, g * 2, g * 2);
             c2.globalAlpha = 1;
           }
           c2.fillStyle = 'rgba(' + n.col[0] + ',' + n.col[1] + ',' + n.col[2] + ',' + n.a.toFixed(3) + ')';
@@ -220,7 +243,7 @@
       }
     };
   }
-  var sprW = null;
+  var sprW = null, sprV = null;
   if(home){ map = buildMap(); }
 
   // ---------- toggle ----------
@@ -288,9 +311,9 @@
     c.fillStyle = gr; c.fillRect(0, 0, 96, 96);
     return s;
   }
-  var AMBER = [232, 163, 61], TEAL = [92, 196, 207];
+  var AMBER = [232, 163, 61], TEAL = [92, 196, 207], VIOLET = [167, 139, 250], tintCol = TEAL;
   var sprA = sprite(232, 163, 61), sprT = sprite(92, 196, 207);
-  sprW = sprite(231, 235, 239);
+  sprW = sprite(231, 235, 239); sprV = sprite(167, 139, 250);
 
   // ---------- state ----------
   var W = 0, H = 0, DPR = 1, F = 600;
@@ -325,7 +348,7 @@
     var a = 1 - z2 / FAR; a = Math.pow(a, 1.45) * (z2 < 200 ? (z2 - NEAR) / 170 : 1);
     n.a = a; n.v = a > 0.01 && n.sx > -200 && n.sx < W + 200 && n.sy > -200 && n.sy < H + 200;
   }
-  function rgb(n){ return (n.c.teal || tint > 0.6) ? TEAL : AMBER; }
+  function rgb(n){ return tint > 0.6 ? tintCol : n.c.teal ? TEAL : AMBER; }
   function draw(time, dt){
     var target = window.scrollY * SCROLL + drift + kick;
     camZ += (target - camZ) * Math.min(1, dt * 14);   // follow the scroll closely; a loose follow reads as lag
@@ -380,7 +403,7 @@
       if(n.hub || r > 2.2){
         var g = r * (n.hub ? 8 : 5);
         ctx.globalAlpha = clamp(n.a * tw * (n.hub ? 0.95 : 0.6), 0, 1);
-        ctx.drawImage(colr === TEAL ? sprT : sprA, n.sx - g, n.sy - g, g * 2, g * 2);
+        ctx.drawImage(colr === TEAL ? sprT : colr === VIOLET ? sprV : sprA, n.sx - g, n.sy - g, g * 2, g * 2);
         ctx.globalAlpha = 1;
       }
       ctx.fillStyle = 'rgba(' + colr[0] + ',' + colr[1] + ',' + colr[2] + ',' + clamp(n.a * tw * (n.dust ? 0.55 : 0.95), 0, 1).toFixed(3) + ')';
@@ -504,7 +527,8 @@
   [].forEach.call(document.querySelectorAll('.track-filter button'), function(b){
     b.addEventListener('click', function(){
       var t = b.getAttribute('data-track');
-      tintT = t === 'fs' ? 1 : t === 'data' ? 0.5 : 0;
+      tintT = (t === 'fs' || t === 'data') ? 1 : 0;      // the scene takes the selected track's colour
+      if(tintT){ tintCol = t === 'data' ? VIOLET : TEAL; }
       kick += 520;                          // a short burst forward when the track changes
     });
   });
