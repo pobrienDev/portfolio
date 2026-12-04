@@ -113,14 +113,15 @@
   var overHero = false, hoverCard = null;
   var wrx = 16, wry = -10, wz = -260;          // hero window swoops in from here
   var tilts = [];                              // cards that are tilted or settling back
-  var running = false, raf = 0, last = 0;
+  var running = false, raf = 0, last = 0, heroEnd = 0;
 
   function resize(){
-    DPR = Math.min(window.devicePixelRatio || 1, 1.75);
+    DPR = Math.min(window.devicePixelRatio || 1, 1.5);
     W = window.innerWidth; H = window.innerHeight;
     canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     F = Math.max(W, H) * 0.62;
+    heroEnd = hero ? hero.offsetTop + hero.offsetHeight : 0;
   }
   function clamp(v, a, b){ return v < a ? a : v > b ? b : v; }
 
@@ -139,7 +140,7 @@
   function rgb(n){ return (n.c.teal || tint > 0.6) ? TEAL : AMBER; }
   function draw(time, dt){
     var target = window.scrollY * SCROLL + drift + kick;
-    camZ += (target - camZ) * Math.min(1, dt * 6);
+    camZ += (target - camZ) * Math.min(1, dt * 14);   // follow the scroll closely; a loose follow reads as lag
     kick *= Math.pow(0.02, dt);
     drift += dt * DRIFT;
     tint += (tintT - tint) * Math.min(1, dt * 3);
@@ -261,7 +262,10 @@
     if(!running){ return; }
     var dt = Math.min(0.05, (time - last) / 1000 || 0.016); last = time;
     draw(time, dt);
-    if(home){ heroTilt(time, dt); cardTilt(dt); }
+    if(home){
+      if(window.scrollY < heroEnd){ heroTilt(time, dt); }   // no tilt work once the hero is off screen
+      cardTilt(dt);
+    }
     raf = window.requestAnimationFrame(frame);
   }
   function start(){
