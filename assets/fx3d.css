@@ -1,0 +1,173 @@
+/* 3D layer shared by the home page and the case-study pages. Progressive enhancement:
+   every rule that changes the layout is scoped under html.fx, which assets/fx3d.js sets.
+   fx-home / fx-read mark which kind of page it is. */
+
+#scene{ position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; display: none; }
+html.fx #scene{ display: block; }
+html.fx body{
+  background:
+    radial-gradient(900px 600px at 12% 8%, rgba(232,163,61,0.07), transparent 65%),
+    radial-gradient(900px 700px at 92% 78%, rgba(92,196,207,0.06), transparent 65%),
+    var(--bg);
+  background-attachment: fixed;
+}
+html.fx section, html.fx main, html.fx footer{ position: relative; z-index: 1; }
+
+/* The home page's head script sets fx-pending so the hero does not flash flat before the
+   script arrives. The animation is the fallback: if the script never loads, the hero shows anyway. */
+html.fx-pending .hero .wrap{ opacity: 0; animation: fx-reveal 0s linear 2.5s forwards; }
+@keyframes fx-reveal{ to{ opacity: 1; } }
+
+/* ================= Home page ================= */
+html.fx.fx-home section{ border-bottom-color: transparent; }
+html.fx.fx-home #projects, html.fx.fx-home #about{ padding: 96px 0; }
+
+/* Hero becomes a floating terminal window with real depth between its rows */
+.win3d-bar, .win3d-glass, .win3d-glare{ display: none; }
+html.fx .hero{
+  overflow: visible;
+  border-bottom: none;
+  min-height: calc(100vh - 56px);
+  display: flex;
+  align-items: center;
+  padding: 40px 0 64px;
+}
+html.fx .hero::before{ display: none; }
+html.fx .hero .wrap{ width: 100%; perspective: 1400px; }
+html.fx .win3d{
+  position: relative;
+  transform-style: preserve-3d;
+  will-change: transform;
+  opacity: 0;
+  transition: opacity .8s ease;
+}
+html.fx .win3d.in{ opacity: 1; }
+html.fx .win3d-glass{
+  display: block;
+  position: absolute; inset: 0;
+  border-radius: 12px;
+  background: linear-gradient(160deg, rgba(27,34,45,0.93), rgba(17,21,28,0.90));
+  -webkit-backdrop-filter: blur(10px) saturate(1.15);
+          backdrop-filter: blur(10px) saturate(1.15);
+  border: 1px solid var(--border);
+  box-shadow: 0 50px 90px -50px rgba(0,0,0,0.95), 0 0 0 1px rgba(232,163,61,0.05), inset 0 1px 0 rgba(255,255,255,0.04);
+}
+html.fx .win3d-glare{
+  display: block;
+  position: absolute; inset: 0;
+  border-radius: 12px;
+  pointer-events: none;
+  background: radial-gradient(520px circle at var(--gx, 30%) var(--gy, 0%), rgba(255,255,255,0.07), transparent 60%);
+}
+html.fx .win3d-bar{
+  display: flex;
+  position: relative;
+  align-items: center;
+  gap: 7px;
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text-dim);
+  transform: translateZ(14px);
+}
+html.fx .win3d-bar i{ width: 10px; height: 10px; border-radius: 50%; background: var(--border); }
+html.fx .win3d-bar span{ margin: 0 auto; transform: translateX(-22px); }
+html.fx .win3d-inner{ position: relative; padding: 34px 38px 38px; transform-style: preserve-3d; }
+html.fx .hero h1, html.fx .hero .role, html.fx .hero .summary, html.fx .hero-proof, html.fx .hero-meta{ animation: none; }
+html.fx .win3d-inner > .terminal-line{ transform: translateZ(26px); }
+html.fx .win3d-inner > h1{ transform: translateZ(64px); font-size: clamp(34px, 5.4vw, 52px); }
+html.fx .win3d-inner > .role{ transform: translateZ(44px); }
+html.fx .win3d-inner > .summary{ transform: translateZ(24px); }
+html.fx .win3d-inner > .hero-proof{ transform: translateZ(38px); }
+html.fx .win3d-inner > .hero-meta{ transform: translateZ(20px); margin-bottom: 0; }
+html.fx .hero-proof span{ background: rgba(23,29,38,0.9); }
+.fx-hint{ display: none; }
+html.fx .fx-hint{
+  display: block;
+  margin-top: 22px;
+  text-align: center;
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  opacity: 0.75;
+}
+html.fx .fx-hint b{ color: var(--accent); font-weight: 500; }
+
+/* Cards stay put; the one under the pointer tilts toward it and catches a highlight */
+html.fx .project-card{ position: relative; transition: border-color .2s ease; box-shadow: 0 30px 60px -44px rgba(0,0,0,0.95); }
+html.fx .project-card::after{
+  content: "";
+  position: absolute; inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(460px circle at var(--gx, 50%) var(--gy, 50%), rgba(255,255,255,0.055), transparent 62%);
+  opacity: var(--go, 0);
+  transition: opacity .25s ease;
+}
+html.fx .about-grid{
+  position: relative;
+  background: rgba(23,29,38,0.80);
+  -webkit-backdrop-filter: blur(8px);
+          backdrop-filter: blur(8px);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 26px 28px;
+}
+html.fx.fx-home footer{ background: linear-gradient(180deg, rgba(16,20,26,0) 0%, rgba(16,20,26,0.88) 22%); }
+html.fx.fx-home section h2, html.fx.fx-home footer h2{ text-shadow: 0 2px 18px rgba(16,20,26,0.9); }
+html.fx .track-filter button{ background: rgba(23,29,38,0.9); }
+html.fx .track-filter button[aria-pressed="true"]{ background: var(--accent); }
+html.fx .track-filter button[data-track="fs"][aria-pressed="true"]{ background: var(--accent-2); }
+
+/* ================= Case-study pages: the same scene, quieter, behind the text ================= */
+html.fx.fx-read #scene{ opacity: 0.6; }
+/* a soft dark column behind the article so the text never competes with the scene */
+html.fx.fx-read main.wrap::before{
+  content: "";
+  position: absolute; top: 0; bottom: -72px; left: 0; right: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(16,20,26,0) 0%, rgba(16,20,26,0.80) 7%, rgba(16,20,26,0.80) 93%, rgba(16,20,26,0) 100%);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 80px);
+          mask-image: linear-gradient(180deg, transparent 0, #000 80px);
+}
+@media (min-width: 900px){
+  html.fx.fx-read main.wrap::before{ left: -56px; right: -56px; }
+}
+html.fx.fx-read .terminal{
+  background: rgba(11,14,19,0.82);
+  -webkit-backdrop-filter: blur(8px);
+          backdrop-filter: blur(8px);
+  box-shadow: 0 30px 60px -44px rgba(0,0,0,0.95);
+}
+html.fx.fx-read .terminal figcaption{ background: rgba(30,37,48,0.78); }
+html.fx.fx-read .decision, html.fx.fx-read .facts li, html.fx.fx-read .diagram{
+  background: rgba(23,29,38,0.78);
+  -webkit-backdrop-filter: blur(8px);
+          backdrop-filter: blur(8px);
+}
+html.fx.fx-read .decision, html.fx.fx-read .diagram{ box-shadow: 0 24px 50px -40px rgba(0,0,0,0.9); }
+html.fx.fx-read footer{ background: linear-gradient(180deg, rgba(16,20,26,0) 0%, rgba(16,20,26,0.85) 40%); }
+
+/* ================= Toggle ================= */
+.fx-toggle{
+  position: fixed; right: 16px; bottom: 16px; z-index: 20;
+  font-size: 11.5px;
+  color: var(--text-dim);
+  background: rgba(23,29,38,0.92);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+.fx-toggle:hover{ color: var(--text); border-color: var(--accent-dim); }
+.fx-toggle:focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; }
+.fx-toggle[aria-pressed="true"]{ color: var(--accent); border-color: var(--accent-dim); }
+
+@media (max-width: 640px){
+  html.fx .hero{ min-height: 0; padding: 28px 0 44px; }
+  html.fx .win3d-inner{ padding: 24px 20px 26px; }
+  html.fx .about-grid{ padding: 20px; }
+  html.fx .fx-hint{ display: none; }
+}
