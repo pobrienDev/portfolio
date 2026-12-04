@@ -62,9 +62,9 @@
     projects.parentNode.insertBefore(section, projects);
     var stage = section.querySelector('.fx-map-stage'), cv = stage.querySelector('canvas'), c2 = cv.getContext('2d');
     var labels = section.querySelector('.fx-map-labels'), hintEl = section.querySelector('.fx-map-hint');
-    // On a narrow screen the same structure is drawn flat, as a tree: each group, then its projects
-    // on their own rows with the names beside them. One tap on a name or a dot opens the project.
-    var compact = false, ROW = 34;
+    // On a narrow screen the three systems stack down the left, each still turning in 3D, and every
+    // project name sits in a column on the right, tied to its dot by a line. One tap opens a project.
+    var compact = false, ROW = 28, SX = 74;
     // one preview card, reused: the hovered (or, on a phone, tapped) project's summary and stack
     var tip = document.createElement('div'), tipN = null, tipW = 0, tipH = 0;
     tip.className = 'fx-map-tip'; tip.setAttribute('aria-hidden', 'true');
@@ -143,7 +143,16 @@
     });
 
     // which system each node belongs to, so a filter can dim the other two
-    mnodes.forEach(function(n){ n.f = 1; for(var h = n; h; h = h.parent){ if(h.track){ n.tk = h.track; break; } } });
+    mnodes.forEach(function(n){
+      n.f = 1;
+      for(var h = n; h; h = h.parent){ if(h.track){ n.tk = h.track; n.sys = h; break; } }
+      if(n.sys){
+        n.lp = [n.p[0] - n.sys.p[0], n.p[1] - n.sys.p[1], n.p[2] - n.sys.p[2]];    // position inside its own system
+        if(n.kind === 'project'){ n.row = n.sys.count = (n.sys.count || 0) + 1; }
+        n.sys.outer = Math.max(n.sys.outer || 0, Math.sqrt(n.lp[0] * n.lp[0] + n.lp[1] * n.lp[1] + n.lp[2] * n.lp[2]));
+      }
+    });
+    var systems = mnodes.filter(function(n){ return n.kind === 'track'; });
     var focusKey = null, rotT = 0, turning = false;
     var mw = 0, mh = 0, rotY = 0, rot0 = 0, sway = 0, rotX = 0.52, velY = 0.12, hot = null, drag = null, dragged = false, visible = false;
     function activate(n){
@@ -177,7 +186,6 @@
       drag = { x: e.clientX, y: e.clientY, ry: rot0, rx: rotX, t: e.pointerType }; dragged = false; turning = false;
     });
     window.addEventListener('pointermove', function(e){
-      if(drag && compact){ return; }                 // the phone layout does not turn
       if(drag){
         var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
         if(Math.abs(dx) > 4 || Math.abs(dy) > 4){ dragged = true; stage.classList.add('is-dragging'); }
@@ -212,9 +220,15 @@
         turning = true;
       },
       resize: function(){
-        var narrow = stage.clientWidth < 640, rows = 0;
-        for(var r0 = 0; r0 < mnodes.length; r0++){ if(mnodes[r0].kind === 'track' || mnodes[r0].kind === 'project'){ rows++; } }
-        stage.style.height = narrow ? (rows * ROW + 3 * 10 + 28) + 'px' : '';
+        var narrow = stage.clientWidth < 640, top = 26;
+        systems.forEach(function(s){
+          // a band per system: tall enough for its names, and the system scaled to sit inside it
+          var bh = Math.max((s.count + 1) * ROW + 8, 112);
+          s.bTop = top; s.bH = bh; s.cy = top + bh / 2;
+          s.ks = Math.min(0.6, (SX - 10) / s.outer, (bh / 2 - 8) / (s.outer * 0.72));
+          top += bh + 6;
+        });
+        stage.style.height = narrow ? (top + 8) + 'px' : '';
         mw = stage.clientWidth; mh = stage.clientHeight;
         var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
         cv.width = Math.round(mw * dpr); cv.height = Math.round(mh * dpr);
@@ -222,19 +236,19 @@
         var was = compact; compact = mw < 640;
         if(was !== compact || !hintEl._set){
           hintEl._set = true;
-          hintEl.innerHTML = compact ? '<b>tap a project</b> to open it' : 'drag to turn &middot; <b>click a project</b>';
-          for(var i = 0; i < mnodes.length; i++){ if(mnodes[i].el){ mnodes[i].el._h = 0; mnodes[i].el.style.maxWidth = compact ? Math.max(120, mw - 80) + 'px' : ''; } }
+          hintEl.innerHTML = compact ? 'drag to turn &middot; <b>tap a project</b>' : 'drag to turn &middot; <b>click a project</b>';
+          for(var i = 0; i < mnodes.length; i++){ if(mnodes[i].el){ mnodes[i].el._h = 0; mnodes[i].el._w = 0; mnodes[i].el._px = ''; } }
         }
       },
       draw: function(time, dt){
         if(!visible || !mw){ return; }
         // sway side to side instead of spinning, so the three systems stay next to each other
-        if(!drag && !hot && !compact){ sway += velY * dt * 2.2; }
+        if(!drag && !hot){ sway += velY * dt * 2.2; }
         if(turning && !drag){
           rot0 += (rotT - rot0) * Math.min(1, dt * 3);
           if(Math.abs(rotT - rot0) < 0.002){ rot0 = rotT; turning = false; }
         }
-        rotY = rot0 + (compact ? 0 : Math.sin(sway) * (focusKey ? 0.16 : 0.38));
+        rotY = rot0 + Math.sin(sway) * (compact ? 0.55 : focusKey ? 0.16 : 0.38);
         var cy = Math.cos(rotY), sy = Math.sin(rotY), cx = Math.cos(rotX), sx = Math.sin(rotX);
         var fit = Math.min(mw / 860, mh / 700), cam = 900, i, n, e, ox = mw / 2, oy = mh / 2;
         for(i = 0; i < mnodes.length; i++){
@@ -247,21 +261,26 @@
           n.f += ((focusKey && n.tk && n.tk !== focusKey ? 0.25 : 1) - n.f) * Math.min(1, dt * 5);
           n.a *= n.f;   // gentle depth fade, so the far system is not washed out
         }
+        function local3(s, lx, ly, lz){
+          var x3 = lx * cy + lz * sy, z3 = -lx * sy + lz * cy;
+          var y3 = ly * cx - z3 * sx; z3 = ly * sx + z3 * cx;
+          var k3 = 520 / (520 + z3);
+          return [SX + x3 * k3 * s.ks, s.cy + y3 * k3 * s.ks, z3, k3];
+        }
         if(compact){
-          // flat tree: a row per group and per project, top to bottom
-          var yy = 14, firstY = 0, lastY = 0, cur = null;
+          // each node is placed inside its own system's band, turned and tilted about that system's star
           for(i = 0; i < mnodes.length; i++){
             n = mnodes[i];
-            if(n.kind === 'track'){ if(cur){ yy += 10; } cur = n; n.sx = 36; n.sy = yy + ROW / 2; yy += ROW; if(!firstY){ firstY = n.sy; } lastY = n.sy; }
-            else if(n.kind === 'project'){ n.sx = 66; n.sy = yy + ROW / 2; yy += ROW; }
-            n.k = 1; n.z = 0; n.a = n.kind === 'tip' ? 0 : n.f;
+            if(!n.sys){ n.sx = SX; n.sy = 10; n.k = 0.7; n.z = 0; n.a = 1; continue; }
+            var q3 = local3(n.sys, n.lp[0], n.lp[1], n.lp[2]);
+            n.sx = q3[0]; n.sy = q3[1]; n.z = q3[2]; n.k = 0.82 * q3[3];
+            n.a = clamp(0.85 - q3[2] / 420, 0.5, 1) * n.f;
           }
-          core.sx = 10; core.sy = (firstY + lastY) / 2;
         }
         c2.clearRect(0, 0, mw, mh);
         // orbit rings: one per project, around its track's star
         c2.lineWidth = 1;
-        for(i = 0; i < (compact ? 0 : rings.length); i++){
+        for(i = 0; i < rings.length; i++){
           var rg = rings[i], hotRing = hot && onBranch(rg.node);
           c2.strokeStyle = 'rgba(' + rg.col[0] + ',' + rg.col[1] + ',' + rg.col[2] + ',' + ((hotRing ? 0.5 : 0.13) * rg.node.f).toFixed(3) + ')';
           c2.beginPath();
@@ -271,7 +290,9 @@
             var qx = px * cy + pz * sy, qz = -px * sy + pz * cy;
             var qy = py * cx - qz * sx; qz = py * sx + qz * cx;
             var qk = cam / (cam + qz) * fit;
-            if(s){ c2.lineTo(ox + qx * qk, oy + qy * qk); } else { c2.moveTo(ox + qx * qk, oy + qy * qk); }
+            var rx = ox + qx * qk, ry = oy + qy * qk;
+            if(compact){ var rq = local3(rg.node.sys, rc * rg.u[0] + rs * rg.v[0], rc * rg.u[1] + rs * rg.v[1], rc * rg.u[2] + rs * rg.v[2]); rx = rq[0]; ry = rq[1]; }
+            if(s){ c2.lineTo(rx, ry); } else { c2.moveTo(rx, ry); }
           }
           c2.stroke();
         }
@@ -280,14 +301,10 @@
           var col = e[1].col, al = Math.min(e[0].a, e[1].a) * (lit ? 1 : e[1].kind === 'project' ? 0.22 : 0.5);
           c2.strokeStyle = 'rgba(' + col[0] + ',' + col[1] + ',' + col[2] + ',' + al.toFixed(3) + ')';
           c2.lineWidth = lit ? 1.8 : 1;
-          if(compact && e[1].kind === 'tip'){ continue; }
-          c2.beginPath(); c2.moveTo(e[0].sx, e[0].sy);
-          if(compact){ c2.lineTo(e[0].sx, e[1].sy); }       // elbow, like a tree diagram
-          c2.lineTo(e[1].sx, e[1].sy); c2.stroke();
+          c2.beginPath(); c2.moveTo(e[0].sx, e[0].sy); c2.lineTo(e[1].sx, e[1].sy); c2.stroke();
         }
         for(i = 0; i < mnodes.length; i++){
           n = mnodes[i];
-          if(compact && n.kind === 'tip'){ continue; }
           var on = hot && onBranch(n), r = n.r * n.k * (on ? 1.5 : 1.15);
           if(n.kind !== 'tip'){
             var g = r * (on ? 6 : 4.2);
@@ -298,10 +315,17 @@
           c2.fillStyle = 'rgba(' + n.col[0] + ',' + n.col[1] + ',' + n.col[2] + ',' + n.a.toFixed(3) + ')';
           c2.beginPath(); c2.arc(n.sx, n.sy, Math.max(1, r), 0, 6.2832); c2.fill();
           if(n.el && compact){
-            var lh = n.el._h || (n.el._h = n.el.offsetHeight);
-            n.el.style.transform = 'translate(' + (n.sx + 12) + 'px,' + (n.sy - lh / 2).toFixed(1) + 'px)';
-            n.el.style.opacity = clamp(n.f, 0.3, 1).toFixed(2);
-            if(n.el._on !== !!on){ n.el._on = !!on; n.el.classList.toggle('is-hot', !!on); }
+            // names keep still in a column on the right; a line runs from each dot to its name
+            var el = n.el, lw = el._w || (el._w = el.offsetWidth), lh = el._h || (el._h = el.offsetHeight);
+            var lx = mw - lw - 2, ly = n.sys.bTop + (n.kind === 'track' ? 0 : n.row) * ROW + (ROW - lh) / 2;
+            var px = lx.toFixed(1) + 'px,' + ly.toFixed(1) + 'px';
+            if(el._px !== px){ el._px = px; el.style.transform = 'translate(' + px + ')'; el.style.zIndex = '1000'; }
+            el.style.opacity = clamp(n.f, 0.3, 1).toFixed(2);
+            if(n.kind === 'project'){
+              c2.strokeStyle = 'rgba(' + n.col[0] + ',' + n.col[1] + ',' + n.col[2] + ',' + ((on ? 0.9 : 0.3) * n.f).toFixed(3) + ')';
+              c2.lineWidth = 1; c2.beginPath(); c2.moveTo(n.sx, n.sy); c2.lineTo(lx - 2, ly + lh / 2); c2.stroke();
+            }
+            if(el._on !== !!on){ el._on = !!on; el.classList.toggle('is-hot', !!on); }
           } else if(n.el){
             var left = n.sx < mw / 2;
             n.el.style.transform = 'translate(' + n.sx.toFixed(1) + 'px,' + n.sy.toFixed(1) + 'px) translate(' +
