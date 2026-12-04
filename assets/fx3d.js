@@ -94,7 +94,7 @@
       var T = [d[0] * dist, d[1] * dist, d[2] * dist];
       var nrm = norm([0.42 * Math.cos(ang * 1.7 + 1), 1, 0.42 * Math.sin(ang * 1.7 + 1)]);
       var u = norm(cross(nrm, [0.2, 0, 1])), v = cross(nrm, u);
-      var tn = add({ p: T, r: 7, col: tr.col, kind: 'track', track: tr.key, parent: core });
+      var tn = add({ p: T, r: 7, col: tr.col, kind: 'track', track: tr.key, ang: ang, parent: core });
       medges.push([core, tn]);
       label(tn, tr.name, '#projects', 'is-track');
       var step = mine.length > 4 ? 31 : 40;
@@ -120,6 +120,9 @@
       });
     });
 
+    // which system each node belongs to, so a filter can dim the other two
+    mnodes.forEach(function(n){ n.f = 1; for(var h = n; h; h = h.parent){ if(h.track){ n.tk = h.track; break; } } });
+    var focusKey = null, rotT = 0, turning = false;
     var mw = 0, mh = 0, rotY = 0, rot0 = 0, sway = 0, rotX = 0.52, velY = 0.12, hot = null, drag = null, dragged = false, visible = false;
     function activate(n){
       if(n.kind === 'track'){
@@ -133,6 +136,7 @@
         var all = document.querySelector('.track-filter button[data-track="all"]');
         if(all){ all.click(); }
       }
+      flash(n.tk);                                  // the scene takes the project's colour for the trip
       n.card.scrollIntoView({ behavior: 'smooth', block: 'start' });
       n.card.classList.add('fx-ping');
       window.setTimeout(function(){ n.card.classList.remove('fx-ping'); }, 2200);
@@ -148,7 +152,7 @@
     }
     function local(e){ var r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
     stage.addEventListener('pointerdown', function(e){
-      drag = { x: e.clientX, y: e.clientY, ry: rot0, rx: rotX, t: e.pointerType }; dragged = false;
+      drag = { x: e.clientX, y: e.clientY, ry: rot0, rx: rotX, t: e.pointerType }; dragged = false; turning = false;
     });
     window.addEventListener('pointermove', function(e){
       if(drag){
@@ -181,6 +185,13 @@
 
     function onBranch(n){ for(var h = hot; h; h = h.parent){ if(h === n){ return true; } } return false; }
     return {
+      // a filter turns the chosen system to the front and dims the others; 'all' turns it back
+      focus: function(t){
+        focusKey = t === 'all' ? null : t; rotT = 0;
+        for(var i = 0; i < mnodes.length; i++){ if(mnodes[i].kind === 'track' && mnodes[i].track === focusKey){ rotT = mnodes[i].ang + 1.5708; } }
+        rotT += 6.2832 * Math.round((rot0 - rotT) / 6.2832);
+        turning = true;
+      },
       resize: function(){
         mw = stage.clientWidth; mh = stage.clientHeight;
         var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -198,7 +209,11 @@
         if(compact && picked && !hot){ hot = picked; }
         // sway side to side instead of spinning, so the three systems stay next to each other
         if(!drag && !hot){ sway += velY * dt * 2.2; }
-        rotY = rot0 + Math.sin(sway) * 0.38;
+        if(turning && !drag){
+          rot0 += (rotT - rot0) * Math.min(1, dt * 3);
+          if(Math.abs(rotT - rot0) < 0.002){ rot0 = rotT; turning = false; }
+        }
+        rotY = rot0 + Math.sin(sway) * (focusKey ? 0.16 : 0.38);
         var cy = Math.cos(rotY), sy = Math.sin(rotY), cx = Math.cos(rotX), sx = Math.sin(rotX);
         var fit = Math.min(mw / 860, mh / 700), cam = 900, i, n, e;
         for(i = 0; i < mnodes.length; i++){
@@ -207,14 +222,16 @@
           var y = n.p[1] * cx - z * sx; z = n.p[1] * sx + z * cx;
           var k = cam / (cam + z) * fit;
           n.sx = mw / 2 + x * k; n.sy = mh / 2 + y * k; n.k = k; n.z = z;
-          n.a = clamp(0.72 - z / 900, n.kind === 'track' ? 0.85 : n.kind === 'project' ? 0.6 : 0.4, 1);   // gentle depth fade, so the far system is not washed out
+          n.a = clamp(0.72 - z / 900, n.kind === 'track' ? 0.85 : n.kind === 'project' ? 0.6 : 0.4, 1);
+          n.f += ((focusKey && n.tk && n.tk !== focusKey ? 0.25 : 1) - n.f) * Math.min(1, dt * 5);
+          n.a *= n.f;   // gentle depth fade, so the far system is not washed out
         }
         c2.clearRect(0, 0, mw, mh);
         // orbit rings: one per project, around its track's star
         c2.lineWidth = 1;
         for(i = 0; i < rings.length; i++){
           var rg = rings[i], hotRing = hot && onBranch(rg.node);
-          c2.strokeStyle = 'rgba(' + rg.col[0] + ',' + rg.col[1] + ',' + rg.col[2] + ',' + (hotRing ? 0.5 : 0.13) + ')';
+          c2.strokeStyle = 'rgba(' + rg.col[0] + ',' + rg.col[1] + ',' + rg.col[2] + ',' + ((hotRing ? 0.5 : 0.13) * rg.node.f).toFixed(3) + ')';
           c2.beginPath();
           for(var s = 0; s <= 40; s++){
             var ra = s / 40 * 6.2832, rc = Math.cos(ra) * rg.r, rs = Math.sin(ra) * rg.r;
@@ -371,6 +388,17 @@
     n.sx = W / 2 + x1 * k; n.sy = H / 2 + y1 * k; n.k = k;
     var a = 1 - z2 / FAR; a = Math.pow(a, 1.45) * (z2 < 200 ? (z2 - NEAR) / 170 : 1);
     n.a = a; n.v = a > 0.01 && n.sx > -200 && n.sx < W + 200 && n.sy > -200 && n.sy < H + 200;
+  }
+  var filterT = 'all', flashTimer = 0;
+  function setTint(t){
+    tintT = (t === 'fs' || t === 'data' || t === 'identity') ? 1 : 0;
+    if(tintT){ tintCol = t === 'data' ? VIOLET : t === 'fs' ? TEAL : AMBER; }
+  }
+  // a short wash of one track's colour, then back to whatever the filter says
+  function flash(t){
+    setTint(t); kick += 520;
+    window.clearTimeout(flashTimer);
+    flashTimer = window.setTimeout(function(){ setTint(filterT); }, 2400);
   }
   function rgb(n){ return tint > 0.6 ? tintCol : COLS[n.c.ci]; }
   function draw(time, dt){
@@ -550,10 +578,11 @@
   });
   [].forEach.call(document.querySelectorAll('.track-filter button'), function(b){
     b.addEventListener('click', function(){
-      var t = b.getAttribute('data-track');
-      tintT = (t === 'fs' || t === 'data' || t === 'identity') ? 1 : 0;      // the scene takes the selected track's colour
-      if(tintT){ tintCol = t === 'data' ? VIOLET : t === 'fs' ? TEAL : AMBER; }
+      filterT = b.getAttribute('data-track');
+      window.clearTimeout(flashTimer);
+      setTint(filterT);                     // the scene takes the selected track's colour
       kick += 520;                          // a short burst forward when the track changes
+      if(map){ map.focus(filterT); }
     });
   });
   btn.addEventListener('click', function(){
