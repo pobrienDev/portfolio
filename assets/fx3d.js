@@ -62,8 +62,30 @@
     projects.parentNode.insertBefore(section, projects);
     var stage = section.querySelector('.fx-map-stage'), cv = stage.querySelector('canvas'), c2 = cv.getContext('2d');
     var labels = section.querySelector('.fx-map-labels'), hintEl = section.querySelector('.fx-map-hint');
-    // On a narrow screen only the track names show; tapping a dot shows that project's name.
-    var compact = false, picked = null;
+    // On a narrow screen the three systems stack down the left, each still turning in 3D, and every
+    // project name sits in a column on the right, tied to its dot by a line. One tap opens a project.
+    var compact = false, ROW = 28, SX = 74;
+    // one preview card, reused: the hovered (or, on a phone, tapped) project's summary and stack
+    var tip = document.createElement('div'), tipN = null, tipW = 0, tipH = 0;
+    tip.className = 'fx-map-tip'; tip.setAttribute('aria-hidden', 'true');
+    section.querySelector('.fx-map-stage').appendChild(tip);
+    function fillTip(n){
+      var tg = n.card.querySelector('.tagline'), tags = n.card.querySelectorAll('.stack-tags span'), i;
+      tip.textContent = '';
+      // cards without a one-line summary fall back to the start of their first bullet
+      var txt = tg ? tg.textContent : ((n.card.querySelector('li') || {}).textContent || '');
+      txt = txt.replace(/\s+/g, ' ').trim();
+      if(txt.length > 175){
+        var stop = txt.lastIndexOf('. ', 175);                // end on a whole sentence when one fits
+        txt = stop > 60 ? txt.slice(0, stop + 1) : txt.slice(0, 170).replace(/[\s,;:(\u2014-]+\S*$/, '') + '\u2026';
+      }
+      var p = document.createElement('p'); p.textContent = txt; tip.appendChild(p);
+      var row = document.createElement('div'); row.className = 'mono';
+      for(i = 0; i < tags.length; i++){ var s = document.createElement('span'); s.textContent = tags[i].textContent; row.appendChild(s); }
+      tip.appendChild(row);
+      tip.style.setProperty('--tc', 'rgb(' + n.col.join(',') + ')');
+      tipW = tip.offsetWidth; tipH = tip.offsetHeight;
+    }
 
     var mnodes = [], medges = [], rings = [];
     function add(n){ mnodes.push(n); return n; }
@@ -121,7 +143,16 @@
     });
 
     // which system each node belongs to, so a filter can dim the other two
-    mnodes.forEach(function(n){ n.f = 1; for(var h = n; h; h = h.parent){ if(h.track){ n.tk = h.track; break; } } });
+    mnodes.forEach(function(n){
+      n.f = 1;
+      for(var h = n; h; h = h.parent){ if(h.track){ n.tk = h.track; n.sys = h; break; } }
+      if(n.sys){
+        n.lp = [n.p[0] - n.sys.p[0], n.p[1] - n.sys.p[1], n.p[2] - n.sys.p[2]];    // position inside its own system
+        if(n.kind === 'project'){ n.row = n.sys.count = (n.sys.count || 0) + 1; }
+        n.sys.outer = Math.max(n.sys.outer || 0, Math.sqrt(n.lp[0] * n.lp[0] + n.lp[1] * n.lp[1] + n.lp[2] * n.lp[2]));
+      }
+    });
+    var systems = mnodes.filter(function(n){ return n.kind === 'track'; });
     var focusKey = null, rotT = 0, turning = false;
     var mw = 0, mh = 0, rotY = 0, rot0 = 0, sway = 0, rotX = 0.52, velY = 0.12, hot = null, drag = null, dragged = false, visible = false;
     function activate(n){
@@ -172,10 +203,6 @@
     cv.addEventListener('click', function(e){
       if(dragged){ return; }
       var p = local(e), n = nearest(p[0], p[1]);
-      if(compact){
-        if(n && n.kind === 'project' && picked !== n){ picked = n; hot = n; return; }
-        if(!n){ picked = null; hot = null; return; }
-      }
       if(n){ activate(n); }
     });
     cv.addEventListener('pointerleave', function(){ if(!drag){ hot = null; } });
@@ -193,38 +220,62 @@
         turning = true;
       },
       resize: function(){
+        var narrow = stage.clientWidth < 640, top = 64;        // room above for the centre star and its glow
+        systems.forEach(function(s){
+          // a band per system: tall enough for its names, and the system scaled to sit inside it
+          var bh = Math.max((s.count + 1) * ROW + 8, 112);
+          s.bTop = top; s.bH = bh; s.cy = top + bh / 2;
+          s.ks = Math.min(0.6, (SX - 10) / s.outer, (bh / 2 - 8) / (s.outer * 0.72));
+          top += bh + 6;
+        });
+        stage.style.height = narrow ? (top + 8) + 'px' : '';
         mw = stage.clientWidth; mh = stage.clientHeight;
         var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
         cv.width = Math.round(mw * dpr); cv.height = Math.round(mh * dpr);
         c2.setTransform(dpr, 0, 0, dpr, 0, 0);
         var was = compact; compact = mw < 640;
         if(was !== compact || !hintEl._set){
-          hintEl._set = true; picked = null;
-          hintEl.innerHTML = compact ? 'tap a dot for its name &middot; <b>tap the name to open</b>' : 'drag to turn &middot; <b>click a project</b>';
-          for(var i = 0; i < mnodes.length; i++){ if(mnodes[i].el){ mnodes[i].el.style.pointerEvents = ''; mnodes[i].el._w = 0; } }
+          hintEl._set = true;
+          hintEl.innerHTML = compact ? 'drag to turn &middot; <b>tap a project</b>' : 'drag to turn &middot; <b>click a project</b>';
+          for(var i = 0; i < mnodes.length; i++){ if(mnodes[i].el){ mnodes[i].el._h = 0; mnodes[i].el._w = 0; mnodes[i].el._px = ''; } }
         }
       },
       draw: function(time, dt){
         if(!visible || !mw){ return; }
-        if(compact && picked && !hot){ hot = picked; }
         // sway side to side instead of spinning, so the three systems stay next to each other
         if(!drag && !hot){ sway += velY * dt * 2.2; }
         if(turning && !drag){
           rot0 += (rotT - rot0) * Math.min(1, dt * 3);
           if(Math.abs(rotT - rot0) < 0.002){ rot0 = rotT; turning = false; }
         }
-        rotY = rot0 + Math.sin(sway) * (focusKey ? 0.16 : 0.38);
+        rotY = rot0 + Math.sin(sway) * (compact ? 0.55 : focusKey ? 0.16 : 0.38);
         var cy = Math.cos(rotY), sy = Math.sin(rotY), cx = Math.cos(rotX), sx = Math.sin(rotX);
-        var fit = Math.min(mw / 860, mh / 700), cam = 900, i, n, e;
+        var fit = Math.min(mw / 860, mh / 700), cam = 900, i, n, e, ox = mw / 2, oy = mh / 2;
         for(i = 0; i < mnodes.length; i++){
           n = mnodes[i];
           var x = n.p[0] * cy + n.p[2] * sy, z = -n.p[0] * sy + n.p[2] * cy;
           var y = n.p[1] * cx - z * sx; z = n.p[1] * sx + z * cx;
           var k = cam / (cam + z) * fit;
-          n.sx = mw / 2 + x * k; n.sy = mh / 2 + y * k; n.k = k; n.z = z;
+          n.sx = ox + x * k; n.sy = oy + y * k; n.k = k; n.z = z;
           n.a = clamp(0.72 - z / 900, n.kind === 'track' ? 0.85 : n.kind === 'project' ? 0.6 : 0.4, 1);
           n.f += ((focusKey && n.tk && n.tk !== focusKey ? 0.25 : 1) - n.f) * Math.min(1, dt * 5);
           n.a *= n.f;   // gentle depth fade, so the far system is not washed out
+        }
+        function local3(s, lx, ly, lz){
+          var x3 = lx * cy + lz * sy, z3 = -lx * sy + lz * cy;
+          var y3 = ly * cx - z3 * sx; z3 = ly * sx + z3 * cx;
+          var k3 = 520 / (520 + z3);
+          return [SX + x3 * k3 * s.ks, s.cy + y3 * k3 * s.ks, z3, k3];
+        }
+        if(compact){
+          // each node is placed inside its own system's band, turned and tilted about that system's star
+          for(i = 0; i < mnodes.length; i++){
+            n = mnodes[i];
+            if(!n.sys){ n.sx = SX; n.sy = 36; n.k = 0.7; n.z = 0; n.a = 1; continue; }
+            var q3 = local3(n.sys, n.lp[0], n.lp[1], n.lp[2]);
+            n.sx = q3[0]; n.sy = q3[1]; n.z = q3[2]; n.k = 0.82 * q3[3];
+            n.a = clamp(0.85 - q3[2] / 420, 0.5, 1) * n.f;
+          }
         }
         c2.clearRect(0, 0, mw, mh);
         // orbit rings: one per project, around its track's star
@@ -239,7 +290,9 @@
             var qx = px * cy + pz * sy, qz = -px * sy + pz * cy;
             var qy = py * cx - qz * sx; qz = py * sx + qz * cx;
             var qk = cam / (cam + qz) * fit;
-            if(s){ c2.lineTo(mw / 2 + qx * qk, mh / 2 + qy * qk); } else { c2.moveTo(mw / 2 + qx * qk, mh / 2 + qy * qk); }
+            var rx = ox + qx * qk, ry = oy + qy * qk;
+            if(compact){ var rq = local3(rg.node.sys, rc * rg.u[0] + rs * rg.v[0], rc * rg.u[1] + rs * rg.v[1], rc * rg.u[2] + rs * rg.v[2]); rx = rq[0]; ry = rq[1]; }
+            if(s){ c2.lineTo(rx, ry); } else { c2.moveTo(rx, ry); }
           }
           c2.stroke();
         }
@@ -261,17 +314,18 @@
           }
           c2.fillStyle = 'rgba(' + n.col[0] + ',' + n.col[1] + ',' + n.col[2] + ',' + n.a.toFixed(3) + ')';
           c2.beginPath(); c2.arc(n.sx, n.sy, Math.max(1, r), 0, 6.2832); c2.fill();
-          if(n.el && compact && n.kind === 'project'){
-            // hidden until picked; then centred under its dot and kept inside the stage
-            var show = picked === n;
-            n.el.style.pointerEvents = show ? 'auto' : 'none';
-            n.el.style.opacity = show ? '1' : '0';
-            if(show){
-              var lw = n.el._w || (n.el._w = n.el.offsetWidth);
-              n.el.style.transform = 'translate(' + clamp(n.sx - lw / 2, 4, Math.max(4, mw - lw - 4)).toFixed(1) + 'px,' + n.sy.toFixed(1) + 'px) translate(0,14px)';
-              n.el.style.zIndex = '2000';
+          if(n.el && compact){
+            // names keep still in a column on the right; a line runs from each dot to its name
+            var el = n.el, lw = el._w || (el._w = el.offsetWidth), lh = el._h || (el._h = el.offsetHeight);
+            var lx = mw - lw - 2, ly = n.sys.bTop + (n.kind === 'track' ? 0 : n.row) * ROW + (ROW - lh) / 2;
+            var px = lx.toFixed(1) + 'px,' + ly.toFixed(1) + 'px';
+            if(el._px !== px){ el._px = px; el.style.transform = 'translate(' + px + ')'; el.style.zIndex = '1000'; }
+            el.style.opacity = clamp(n.f, 0.3, 1).toFixed(2);
+            if(n.kind === 'project'){
+              c2.strokeStyle = 'rgba(' + n.col[0] + ',' + n.col[1] + ',' + n.col[2] + ',' + ((on ? 0.9 : 0.3) * n.f).toFixed(3) + ')';
+              c2.lineWidth = 1; c2.beginPath(); c2.moveTo(n.sx, n.sy); c2.lineTo(lx - 2, ly + lh / 2); c2.stroke();
             }
-            if(n.el._on !== show){ n.el._on = show; n.el.classList.toggle('is-hot', show); }
+            if(el._on !== !!on){ el._on = !!on; el.classList.toggle('is-hot', !!on); }
           } else if(n.el){
             var left = n.sx < mw / 2;
             n.el.style.transform = 'translate(' + n.sx.toFixed(1) + 'px,' + n.sy.toFixed(1) + 'px) translate(' +
@@ -280,6 +334,17 @@
             n.el.style.zIndex = String(1000 - Math.round(n.z));
             if(n.el._on !== !!on){ n.el._on = !!on; n.el.classList.toggle('is-hot', !!on); }
           }
+        }
+        var want = compact ? null : (hot && hot.kind === 'project' && !drag ? hot : null);
+        if(want !== tipN){
+          tipN = want;
+          if(want){ fillTip(want); }
+          tip.classList.toggle('is-on', !!want);
+        }
+        if(tipN){
+          var ty = tipN.sy + 26;
+          if(ty + tipH > mh - 4){ ty = tipN.sy - tipH - 22; }
+          tip.style.transform = 'translate(' + clamp(tipN.sx - tipW / 2, 6, Math.max(6, mw - tipW - 6)).toFixed(1) + 'px,' + Math.max(4, ty).toFixed(1) + 'px)';
         }
       }
     };
