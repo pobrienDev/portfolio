@@ -371,7 +371,7 @@
   (function build(){
     for(var i = 0; i < NC; i++){
       var ang = rnd() * Math.PI * 2, rad = 280 + rnd() * 900;
-      var c = { z: (i / NC) * DEPTH + rnd() * 100, x: Math.cos(ang) * rad * 1.3, y: Math.sin(ang) * rad * 0.74, ci: (rnd(), i % 3), rel: 0 };   // colours take turns, so the three stay even
+      var c = { z: (i / NC) * DEPTH + rnd() * 100, x: Math.cos(ang) * rad * 1.3, y: Math.sin(ang) * rad * 0.74, ci: (rnd(), i % 3), keep: i % 4 === 0, rel: 0 };   // colours take turns, so the three stay even
       clusters.push(c);
       var hub = { c: c, x: c.x, y: c.y, dz: 0, r: 5.2, hub: true, ph: rnd() * 6.28 };
       nodes.push(hub);
@@ -398,7 +398,7 @@
     var ND = (small ? 60 : 200) * (home ? 1 : 0.6);
     for(var m = 0; m < ND; m++){
       var da = rnd() * 6.28, dr = 60 + rnd() * 1300;
-      var dc = { z: rnd() * DEPTH, x: 0, y: 0, ci: (rnd(), m % 3), rel: 0 };
+      var dc = { z: rnd() * DEPTH, x: 0, y: 0, ci: (rnd(), m % 3), keep: m % 4 === 0, rel: 0 };
       clusters.push(dc);
       nodes.push({ c: dc, x: Math.cos(da) * dr * 1.3, y: Math.sin(da) * dr * 0.8, dz: 0, r: 0.9 + rnd() * 0.9, hub: false, dust: true, ph: rnd() * 6.28 });
     }
@@ -465,7 +465,14 @@
     window.clearTimeout(flashTimer);
     flashTimer = window.setTimeout(function(){ setTint(filterT); }, 2400);
   }
-  function rgb(n){ return tint > 0.6 ? tintCol : COLS[n.c.ci]; }
+  // A case-study page leans toward its own group's colour (read from the page's accent):
+  // three clusters in four take it, the rest keep theirs so the sky is not one flat colour.
+  var pageCol = null;
+  if(!home){
+    var acc = (window.getComputedStyle(document.documentElement).getPropertyValue('--accent') || '').trim().toUpperCase();
+    pageCol = acc === '#5CC4CF' ? TEAL : acc === '#BBA6FF' ? VIOLET : AMBER;
+  }
+  function rgb(n){ return tint > 0.6 ? tintCol : (pageCol && !n.c.keep) ? pageCol : COLS[n.c.ci]; }
   function draw(time, dt){
     var target = window.scrollY * SCROLL + drift + kick;
     camZ += (target - camZ) * Math.min(1, dt * 14);   // follow the scroll closely; a loose follow reads as lag
