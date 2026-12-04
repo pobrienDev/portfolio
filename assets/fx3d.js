@@ -46,8 +46,9 @@
   // A dendrimer: a core, one branch per track, one node per project, small tips beyond.
   // It turns slowly, can be dragged, and every project node is a real link to its card.
   var map = null;
-  function buildMap(){
-    var cardEls = [].slice.call(grid.querySelectorAll('.project-card'));
+  // mini: on a case-study page, the same map built from the home page's cards, as a way to the
+  // other projects. It always uses the stacked layout, and a project opens its page instead of scrolling.
+  function buildMap(cardEls, mini){
     if(!cardEls.length){ return null; }
     var TRACKS = [
       { key: 'identity', name: 'Identity & cloud', col: [232, 163, 61] },
@@ -55,11 +56,12 @@
       { key: 'fs', name: 'Full-stack', col: [92, 196, 207] }
     ];
     var section = document.createElement('section');
-    section.className = 'fx-map'; section.id = 'map'; section.setAttribute('aria-label', 'Project map');
-    section.innerHTML = '<div class="wrap"><div class="fx-map-stage"><canvas aria-hidden="true"></canvas><div class="fx-map-labels"></div></div>' +
+    section.className = 'fx-map' + (mini ? ' fx-mini' : ''); section.id = 'map'; section.setAttribute('aria-label', mini ? 'More projects' : 'Project map');
+    section.innerHTML = '<div class="wrap">' + (mini ? '<p class="fx-mini-head mono">More projects</p>' : '') + '<div class="fx-map-stage"><canvas aria-hidden="true"></canvas><div class="fx-map-labels"></div></div>' +
       '<p class="fx-map-hint mono" aria-hidden="true">drag to turn &middot; <b>click a project</b></p></div>';
     var projects = document.getElementById('projects');
-    projects.parentNode.insertBefore(section, projects);
+    if(mini){ var foot = document.querySelector('footer'); foot.parentNode.insertBefore(section, foot); }
+    else { projects.parentNode.insertBefore(section, projects); }
     var stage = section.querySelector('.fx-map-stage'), cv = stage.querySelector('canvas'), c2 = cv.getContext('2d');
     var labels = section.querySelector('.fx-map-labels'), hintEl = section.querySelector('.fx-map-hint');
     // On a narrow screen the three systems stack down the left, each still turning in 3D, and every
@@ -94,7 +96,10 @@
     function label(n, text, href, cls){
       var el = document.createElement('a');
       el.className = 'fx-map-label mono ' + cls; el.textContent = text; el.href = href;
-      el.addEventListener('click', function(e){ e.preventDefault(); if(!dragged){ activate(n); } });
+      el.addEventListener('click', function(e){
+        if(mini){ if(dragged || n.here){ e.preventDefault(); } return; }       // a real link: let it go to its page
+        e.preventDefault(); if(!dragged){ activate(n); }
+      });
       el.addEventListener('pointerenter', function(){ hot = n; });
       el.addEventListener('pointerleave', function(){ if(hot === n){ hot = null; } });
       el.addEventListener('focus', function(){ hot = n; });
@@ -118,7 +123,7 @@
       var u = norm(cross(nrm, [0.2, 0, 1])), v = cross(nrm, u);
       var tn = add({ p: T, r: 7, col: tr.col, kind: 'track', track: tr.key, ang: ang, parent: core });
       medges.push([core, tn]);
-      label(tn, tr.name, '#projects', 'is-track');
+      label(tn, tr.name, mini ? mini.home + '#projects' : '#projects', 'is-track');
       var step = mine.length > 4 ? 31 : 40;
       mine.forEach(function(card, i){
         var rad = 74 + i * step;                       // one orbit per project, so no two share a distance
@@ -130,7 +135,14 @@
         rings.push({ c: T, u: u, v: v, r: rad, col: tr.col, node: pn });
         var h = card.querySelector('h3');
         if(!card.id){ card.id = 'project-' + (h ? h.textContent : 'p' + i).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
-        label(pn, h ? h.textContent : 'Project', '#' + card.id, 'is-project');
+        if(mini){
+          // its case study when it has one, otherwise its card on the home page
+          var cs = card.querySelector('a[href*="case-studies/"]');
+          pn.url = cs ? new URL(cs.getAttribute('href'), mini.home).href : mini.home + '#' + card.id;
+          pn.here = !!cs && new URL(pn.url).pathname === window.location.pathname;
+        }
+        label(pn, h ? h.textContent : 'Project', mini ? pn.url : '#' + card.id, 'is-project' + (pn.here ? ' is-here' : ''));
+        if(pn.here){ pn.el.setAttribute('aria-current', 'page'); }
         var tips = card.querySelectorAll('.stack-tags span').length > 4 ? 2 : 1;   // moons
         for(var q = 0; q < tips; q++){
           var ta = q * 3.1 + i * 1.9, mr = 17 + q * 7;
@@ -156,6 +168,11 @@
     var focusKey = null, rotT = 0, turning = false;
     var mw = 0, mh = 0, rotY = 0, rot0 = 0, sway = 0, rotX = 0.52, velY = 0.12, hot = null, drag = null, dragged = false, visible = false;
     function activate(n){
+      if(mini){
+        if(n.kind === 'track'){ window.location.href = mini.home + '#projects'; }
+        else if(n.kind === 'project' && !n.here){ window.location.href = n.url; }
+        return;
+      }
       if(n.kind === 'track'){
         var fb = document.querySelector('.track-filter button[data-track="' + n.track + '"]');
         if(fb){ fb.click(); }
@@ -220,7 +237,7 @@
         turning = true;
       },
       resize: function(){
-        var narrow = stage.clientWidth < 640, top = 64;        // room above for the centre star and its glow
+        var narrow = mini || stage.clientWidth < 640, top = 64;        // room above for the centre star and its glow
         systems.forEach(function(s){
           // a band per system: tall enough for its names, and the system scaled to sit inside it
           var bh = Math.max((s.count + 1) * ROW + 8, 112);
@@ -233,10 +250,10 @@
         var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
         cv.width = Math.round(mw * dpr); cv.height = Math.round(mh * dpr);
         c2.setTransform(dpr, 0, 0, dpr, 0, 0);
-        var was = compact; compact = mw < 640;
+        var was = compact; compact = mini || mw < 640;
         if(was !== compact || !hintEl._set){
           hintEl._set = true;
-          hintEl.innerHTML = compact ? 'drag to turn &middot; <b>tap a project</b>' : 'drag to turn &middot; <b>click a project</b>';
+          hintEl.innerHTML = mini ? '<b>this page</b> is marked &middot; pick another project' : compact ? 'drag to turn &middot; <b>tap a project</b>' : 'drag to turn &middot; <b>click a project</b>';
           for(var i = 0; i < mnodes.length; i++){ if(mnodes[i].el){ mnodes[i].el._h = 0; mnodes[i].el._w = 0; mnodes[i].el._px = ''; } }
         }
       },
@@ -350,7 +367,21 @@
     };
   }
   var sprW = null, sprV = null;
-  if(home){ map = buildMap(); }
+  if(home){
+    map = buildMap([].slice.call(grid.querySelectorAll('.project-card')), null);
+    // arriving from a case study's map with #project-...: the ids are made above, so go there now
+    var want0 = /^#project-/.test(window.location.hash) ? document.getElementById(window.location.hash.slice(1)) : null;
+    if(want0){ window.setTimeout(function(){ want0.scrollIntoView({ block: 'start' }); want0.classList.add('fx-ping'); window.setTimeout(function(){ want0.classList.remove('fx-ping'); }, 2200); }, 60); }
+  } else if(window.fetch && window.DOMParser && document.querySelector('footer')){
+    // case-study page: read the project list from the home page, so the two never drift apart
+    var homeUrl = new URL('../index.html', window.location.href).href;
+    window.fetch(homeUrl, { cache: 'no-cache' }).then(function(r){ return r.ok ? r.text() : ''; }).then(function(txt){
+      if(!txt){ return; }
+      var doc = new DOMParser().parseFromString(txt, 'text/html');
+      map = buildMap([].slice.call(doc.querySelectorAll('#projectGrid .project-card')), { home: homeUrl.replace(/index\.html$/, '') });
+      if(map && running){ map.resize(); }
+    }).catch(function(){});
+  }
 
   // ---------- toggle ----------
   var btn = document.createElement('button');
@@ -609,8 +640,8 @@
     if(home){
       if(window.scrollY < heroEnd){ heroTilt(dt); }   // no tilt work once the hero is off screen
       cardTilt(dt);
-      if(map){ map.draw(time, dt); }
     }
+    if(map){ map.draw(time, dt); }
     raf = window.requestAnimationFrame(frame);
   }
   function start(){
