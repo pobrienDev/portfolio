@@ -9,7 +9,9 @@
   function ready(){ root.classList.remove('fx-pending'); }
   var canvas = document.createElement('canvas');
   var ctx = canvas.getContext ? canvas.getContext('2d') : null;
-  if(!ctx || !window.requestAnimationFrame || !document.body){ ready(); return; }
+  // The home page's head script applies the 3D layout before first paint, so nothing jumps when
+  // this file arrives. If the layer cannot run here, put the plain layout back.
+  if(!ctx || !window.requestAnimationFrame || !document.body){ root.classList.remove('fx', 'fx-home'); ready(); return; }
   canvas.id = 'scene'; canvas.setAttribute('aria-hidden', 'true');
   document.body.insertBefore(canvas, document.body.firstChild);
 
