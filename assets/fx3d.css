@@ -37,7 +37,6 @@ html.fx .hero .wrap{ width: 100%; perspective: 1400px; }
 html.fx .win3d{
   position: relative;
   transform-style: preserve-3d;
-  will-change: transform;
   opacity: 0;
   transition: opacity .8s ease;
 }
