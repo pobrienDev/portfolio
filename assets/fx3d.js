@@ -61,7 +61,9 @@
     var projects = document.getElementById('projects');
     projects.parentNode.insertBefore(section, projects);
     var stage = section.querySelector('.fx-map-stage'), cv = stage.querySelector('canvas'), c2 = cv.getContext('2d');
-    var labels = section.querySelector('.fx-map-labels');
+    var labels = section.querySelector('.fx-map-labels'), hintEl = section.querySelector('.fx-map-hint');
+    // On a narrow screen only the track names show; tapping a dot shows that project's name.
+    var compact = false, picked = null;
 
     var mnodes = [], medges = [], rings = [];
     function add(n){ mnodes.push(n); return n; }
@@ -166,6 +168,10 @@
     cv.addEventListener('click', function(e){
       if(dragged){ return; }
       var p = local(e), n = nearest(p[0], p[1]);
+      if(compact){
+        if(n && n.kind === 'project' && picked !== n){ picked = n; hot = n; return; }
+        if(!n){ picked = null; hot = null; return; }
+      }
       if(n){ activate(n); }
     });
     cv.addEventListener('pointerleave', function(){ if(!drag){ hot = null; } });
@@ -180,9 +186,16 @@
         var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
         cv.width = Math.round(mw * dpr); cv.height = Math.round(mh * dpr);
         c2.setTransform(dpr, 0, 0, dpr, 0, 0);
+        var was = compact; compact = mw < 640;
+        if(was !== compact || !hintEl._set){
+          hintEl._set = true; picked = null;
+          hintEl.innerHTML = compact ? 'tap a dot for its name &middot; <b>tap the name to open</b>' : 'drag to turn &middot; <b>click a project</b>';
+          for(var i = 0; i < mnodes.length; i++){ if(mnodes[i].el){ mnodes[i].el.style.pointerEvents = ''; mnodes[i].el._w = 0; } }
+        }
       },
       draw: function(time, dt){
         if(!visible || !mw){ return; }
+        if(compact && picked && !hot){ hot = picked; }
         // sway side to side instead of spinning, so the three systems stay next to each other
         if(!drag && !hot){ sway += velY * dt * 2.2; }
         rotY = rot0 + Math.sin(sway) * 0.38;
@@ -231,7 +244,18 @@
           }
           c2.fillStyle = 'rgba(' + n.col[0] + ',' + n.col[1] + ',' + n.col[2] + ',' + n.a.toFixed(3) + ')';
           c2.beginPath(); c2.arc(n.sx, n.sy, Math.max(1, r), 0, 6.2832); c2.fill();
-          if(n.el){
+          if(n.el && compact && n.kind === 'project'){
+            // hidden until picked; then centred under its dot and kept inside the stage
+            var show = picked === n;
+            n.el.style.pointerEvents = show ? 'auto' : 'none';
+            n.el.style.opacity = show ? '1' : '0';
+            if(show){
+              var lw = n.el._w || (n.el._w = n.el.offsetWidth);
+              n.el.style.transform = 'translate(' + clamp(n.sx - lw / 2, 4, Math.max(4, mw - lw - 4)).toFixed(1) + 'px,' + n.sy.toFixed(1) + 'px) translate(0,14px)';
+              n.el.style.zIndex = '2000';
+            }
+            if(n.el._on !== show){ n.el._on = show; n.el.classList.toggle('is-hot', show); }
+          } else if(n.el){
             var left = n.sx < mw / 2;
             n.el.style.transform = 'translate(' + n.sx.toFixed(1) + 'px,' + n.sy.toFixed(1) + 'px) translate(' +
               (n.kind === 'track' ? '-50%,-190%' : (left ? 'calc(-100% - 12px)' : '12px') + ',-50%') + ')';

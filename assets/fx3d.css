@@ -146,6 +146,7 @@ html.fx .project-card.fx-ping{ box-shadow: 0 0 0 2px var(--accent), 0 30px 60px 
 @media (max-width: 640px){
   html.fx .fx-map-stage{ height: 430px; }
   html.fx .fx-map-label{ font-size: 10.5px; padding: 1px 5px; }
+  html.fx .fx-map-label.is-project{ font-size: 12px; padding: 5px 9px; }   /* shown one at a time here, so make it an easy tap */
 }
 
 /* ================= Case-study pages: the same scene, quieter, behind the text ================= */
