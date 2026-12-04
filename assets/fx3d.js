@@ -64,6 +64,27 @@
     var labels = section.querySelector('.fx-map-labels'), hintEl = section.querySelector('.fx-map-hint');
     // On a narrow screen only the track names show; tapping a dot shows that project's name.
     var compact = false, picked = null;
+    // one preview card, reused: the hovered (or, on a phone, tapped) project's summary and stack
+    var tip = document.createElement('div'), tipN = null, tipW = 0, tipH = 0;
+    tip.className = 'fx-map-tip'; tip.setAttribute('aria-hidden', 'true');
+    section.querySelector('.fx-map-stage').appendChild(tip);
+    function fillTip(n){
+      var tg = n.card.querySelector('.tagline'), tags = n.card.querySelectorAll('.stack-tags span'), i;
+      tip.textContent = '';
+      // cards without a one-line summary fall back to the start of their first bullet
+      var txt = tg ? tg.textContent : ((n.card.querySelector('li') || {}).textContent || '');
+      txt = txt.replace(/\s+/g, ' ').trim();
+      if(txt.length > 175){
+        var stop = txt.lastIndexOf('. ', 175);                // end on a whole sentence when one fits
+        txt = stop > 60 ? txt.slice(0, stop + 1) : txt.slice(0, 170).replace(/[\s,;:(\u2014-]+\S*$/, '') + '\u2026';
+      }
+      var p = document.createElement('p'); p.textContent = txt; tip.appendChild(p);
+      var row = document.createElement('div'); row.className = 'mono';
+      for(i = 0; i < tags.length; i++){ var s = document.createElement('span'); s.textContent = tags[i].textContent; row.appendChild(s); }
+      tip.appendChild(row);
+      tip.style.setProperty('--tc', 'rgb(' + n.col.join(',') + ')');
+      tipW = tip.offsetWidth; tipH = tip.offsetHeight;
+    }
 
     var mnodes = [], medges = [], rings = [];
     function add(n){ mnodes.push(n); return n; }
@@ -280,6 +301,18 @@
             n.el.style.zIndex = String(1000 - Math.round(n.z));
             if(n.el._on !== !!on){ n.el._on = !!on; n.el.classList.toggle('is-hot', !!on); }
           }
+        }
+        var want = compact ? picked : (hot && hot.kind === 'project' && !drag ? hot : null);
+        if(want !== tipN){
+          tipN = want;
+          if(want){ fillTip(want); }
+          tip.classList.toggle('is-on', !!want);
+        }
+        if(tipN){
+          var gap = compact ? 52 : 26;                       // on a phone the name sits under the dot, so clear it
+          var ty = tipN.sy + gap;
+          if(ty + tipH > mh - 4){ ty = tipN.sy - tipH - 22; }
+          tip.style.transform = 'translate(' + clamp(tipN.sx - tipW / 2, 6, Math.max(6, mw - tipW - 6)).toFixed(1) + 'px,' + Math.max(4, ty).toFixed(1) + 'px)';
         }
       }
     };
