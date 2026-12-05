@@ -20,10 +20,11 @@
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap"></noscript>
-<link rel="stylesheet" href="case-study.css">
+<link rel="stylesheet" href="case-study.css?v=2">
 <link rel="stylesheet" href="../assets/fx3d.css?v=15">
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to content</a>
 
 <header class="site-nav">
   <div class="wrap">
@@ -37,7 +38,7 @@
   </div>
 </header>
 
-<main class="wrap">
+<main class="wrap" id="main">
 <article>
   <p class="eyebrow">Case study &middot; Infrastructure as code</p>
   <h1>Moving an Entra ID identity layer from portal clicks to Terraform</h1>
@@ -64,8 +65,8 @@
   </ul>
 
   <h2>What was built</h2>
-  <table>
-    <thead><tr><th>Layer</th><th>What</th><th>Why it matters</th></tr></thead>
+  <table aria-label="What was built">
+    <thead><tr><th scope="col">Layer</th><th scope="col">What</th><th scope="col">Why it matters</th></tr></thead>
     <tbody>
       <tr><td>entra.tf</td><td>App registration, service principal, and one admin-consent grant per Graph permission</td><td>Declaring a permission is not granting it. The grant is a separate resource, so consent is code, not a portal button.</td></tr>
       <tr><td>keyvault.tf</td><td>RBAC-mode Key Vault holding a client secret that Terraform generates with a 180-day lifetime and replaces on the next apply after it expires</td><td>The secret is generated and stored by Terraform, never typed by a human or committed; operators retrieve it from Key Vault instead of the portal.</td></tr>
@@ -186,7 +187,7 @@
   <p>After the first apply I deleted the resource group by hand in the portal and ran a plan with no code changes. Terraform has no memory of what it <em>did</em>; every plan is a three-way comparison between what the code declares, what state believes exists, and what Azure actually reports. The refresh caught the gap and the plan proposed closing it, touching only the one resource that drifted.</p>
   <figure class="terminal">
     <figcaption><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>terraform plan &mdash; drift detection<span class="t-note">IDs redacted</span></figcaption>
-    <pre tabindex="0"><span class="t-p">$</span> <span class="t-c">terraform plan</span>
+    <pre tabindex="0" role="region" aria-label="Terraform plan — drift detection"><span class="t-p">$</span> <span class="t-c">terraform plan</span>
 azurerm_resource_group.main: Refreshing state... [id=/subscriptions/&lt;redacted&gt;/resourceGroups/rg-entra-iac]
 
 <span class="t-hl">  # azurerm_resource_group.main will be created</span>
@@ -205,7 +206,7 @@ azurerm_resource_group.main: Refreshing state... [id=/subscriptions/&lt;redacted
   <h3>1. The subject claim did not match</h3>
   <figure class="terminal">
     <figcaption><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>first CI run &mdash; Init</figcaption>
-    <pre tabindex="0"><span class="t-err">Error: AADSTS700213: No matching federated identity record found for presented
+    <pre tabindex="0" role="region" aria-label="First CI run — Init"><span class="t-err">Error: AADSTS700213: No matching federated identity record found for presented
 assertion subject 'repo:owner@&lt;id&gt;/entra-terraform@&lt;id&gt;:ref:refs/heads/main'.</span></pre>
   </figure>
   <p>I had written the credential's subject as <code>repo:owner/name:ref:refs/heads/main</code>. GitHub's newer immutable subject format embeds numeric owner and repository IDs, and the match must be exact. I changed the credential to the immutable format rather than switching the feature off: a repository <em>name</em> can be re-registered by someone else after a rename or deletion and would inherit the cloud trust, while an ID cannot be.</p>

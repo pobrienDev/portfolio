@@ -20,7 +20,7 @@
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap"></noscript>
-<link rel="stylesheet" href="case-study.css">
+<link rel="stylesheet" href="case-study.css?v=2">
 <link rel="stylesheet" href="../assets/fx3d.css?v=15">
 <style>
   /* full-stack track colour, matching this project's card and map system */
@@ -28,6 +28,7 @@
 </style>
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to content</a>
 
 <header class="site-nav">
   <div class="wrap">
@@ -41,7 +42,7 @@
   </div>
 </header>
 
-<main class="wrap">
+<main class="wrap" id="main">
 <article>
   <p class="eyebrow">Case study &middot; Full-stack</p>
   <h1>A darts scoring app that keeps every dart and derives the rest</h1>
@@ -73,8 +74,8 @@
   <div class="decision"><p><b>Small, stated security choices.</b> Argon2id password hashing, HS256 bearer tokens with an eight-hour default, unknown emails checked against a dummy hash so login timing does not reveal accounts, login and registration rate limited per IP, a placeholder or short signing secret refused at startup, a Content Security Policy and frame denial on every response. The README also lists what is not there: no refresh tokens or server-side revocation, the token in local storage, rate-limit counters in process memory, and a registration endpoint that reveals whether an email exists.</p></div>
 
   <h2>Where each statistic comes from</h2>
-  <table>
-    <thead><tr><th>Statistic</th><th>Derived from the stored darts as</th></tr></thead>
+  <table aria-label="Where each statistic comes from">
+    <thead><tr><th scope="col">Statistic</th><th scope="col">Derived from the stored darts as</th></tr></thead>
     <tbody>
       <tr><td>Three-dart average</td><td>Points scored divided by darts thrown, times three</td></tr>
       <tr><td>First-nine average</td><td>The first nine darts of each leg with at least nine darts</td></tr>
@@ -90,7 +91,7 @@
   <p>The engine tests are named after the rules they pin: a bust on the third dart restores the turn start, a double one from two wins, a 170 finish is accepted, a miss never busts. They run in milliseconds with no database. The integration suite runs against PostgreSQL 16 and skips itself cleanly when no database is reachable, so a laptop run without Postgres is still a useful run. In CI the backend job applies the migrations, runs Alembic's drift check, then the full suite.</p>
   <figure class="terminal">
     <figcaption><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>pytest &mdash; backend suite<span class="t-note">local run, no database, output condensed</span></figcaption>
-    <pre tabindex="0"><span class="t-p">$</span> <span class="t-c">pytest --collect-only -q | tail -1</span>
+    <pre tabindex="0" role="region" aria-label="pytest — backend suite"><span class="t-p">$</span> <span class="t-c">pytest --collect-only -q | tail -1</span>
 <span class="t-o">287 tests collected</span>
 <span class="t-p">$</span> <span class="t-c">pytest -q</span>
 <span class="t-o">app/tests/unit/test_engine.py ..........................</span>

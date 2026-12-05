@@ -25,6 +25,10 @@
   .wrap{ max-width: var(--max-w); margin: 0 auto; padding: 0 24px; }
 
   /* ---------- Nav (same as the home page) ---------- */
+  /* Skip link: hidden until it takes keyboard focus */
+  .skip-link{ position: absolute; left: 12px; top: -60px; z-index: 100; padding: 8px 14px; background: var(--surface-2); color: var(--text); border: 1px solid var(--accent); border-radius: 4px; font-size: 14px; text-decoration: none; }
+  .skip-link:focus{ top: 12px; }
+
   header.site-nav{
     position: sticky; top: 0; z-index: 10;
     background: rgba(16,20,26,0.85);
