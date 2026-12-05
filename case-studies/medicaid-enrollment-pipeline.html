@@ -45,7 +45,7 @@
 <article>
   <p class="eyebrow">Case study &middot; Data pipeline</p>
   <h1>A Medicaid enrollment pipeline that can run twice and change nothing</h1>
-  <p class="lede">Everything else on this site is identity automation or a web app. This is the piece that was missing: a small data pipeline, built end to end on real public health data. Every week it pulls state Medicaid and CHIP enrollment from a CMS API, validates it, and upserts it into PostgreSQL, and it is built so that a rerun, a bad batch, or a crash halfway through cannot leave the table wrong.</p>
+  <p class="lede">Most of this site is identity automation or web apps. This is one of two data pipelines: a small one, built end to end on real public health data. Every week it pulls state Medicaid and CHIP enrollment from a CMS API, validates it, and upserts it into PostgreSQL, and it is built so that a rerun, a bad batch, or a crash halfway through cannot leave the table wrong.</p>
   <div class="stack-tags">
     <span>Python</span><span>pandas</span><span>PostgreSQL</span><span>SQLAlchemy</span><span>pytest</span><span>GitHub Actions</span>
   </div>
