@@ -986,6 +986,7 @@ many-to-many merge  log gate        NOTE only  3
         <ul>
           <li>Full-stack app built from scratch: a Flask REST API serving 423 resorts from a normalized MySQL schema, with name search and state filtering, behind a React front end with interactive maps.</li>
           <li>Integrated OpenWeatherMap for live weather conditions and precipitation radar, proxied through Flask so the API key never reaches the browser.</li>
+          <li>Checked every resort against a published source: 387 of the original 433 rows were corrected and ten removed, and each row records its source and check date. 70 tests, including data-integrity checks that load the database dump into a real MySQL in CI.</li>
         </ul>
         <p class="fix-note"><span class="fix-label">Recent fix</span>Every foreign key in the schema pointed at its own table, so none of them constrained anything, and a too-narrow column had clamped 22 vertical drops to 999.9999. The keys now reference the right tables, the column is wider, and CI loads the dump and checks it. <a href="https://github.com/pobrienDev/ski-resort-explorer/commit/8cf9194" target="_blank" rel="noopener">See the commit &#8599;</a></p>
       </div>
