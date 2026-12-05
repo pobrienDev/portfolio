@@ -519,7 +519,7 @@
     width: 9px; height: 9px; border-radius: 50%;
     background: var(--border);
   }
-  .terminal .t-note{ margin-left: auto; opacity: 0.7; }
+  .terminal .t-note{ margin-left: auto; opacity: 0.9; }
   .terminal pre{
     margin: 0;
     padding: 14px 16px;
@@ -905,7 +905,7 @@ sam@contoso.onmicrosoft.com    Stale Sam     true     2026-01-01    229
         </ul>
         <figure class="terminal">
           <figcaption><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>planted bugs<span class="t-note">summary of docs/fault_tests.md, run of 5 Dec 2026</span></figcaption>
-          <pre tabindex="0"><span class="t-p">planted bug         caught by       SAS log    exit</span>
+          <pre tabindex="0" role="region" aria-label="Planted bugs and what caught each"><span class="t-p">planted bug         caught by       SAS log    exit</span>
 duplicate rows      QA checks       clean      2
 misspelled name     log gate        NOTE only  3
 many-to-many merge  log gate        NOTE only  3
