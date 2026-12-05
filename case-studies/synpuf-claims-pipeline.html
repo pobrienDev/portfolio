@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Case study: SynPUF Claims Pipeline — Patrick O'Brien</title>
-<meta name="description" content="A SAS and Python pipeline for public synthetic Medicare claims: why every figure is computed twice, what four planted bugs showed about a clean SAS log, and how it was built.">
+<meta name="description" content="A SAS and Python pipeline for public synthetic Medicare claims: why every figure is computed twice, and what four planted bugs showed about a clean SAS log.">
 <link rel="canonical" href="https://pobriendev.github.io/portfolio/case-studies/synpuf-claims-pipeline.html">
 <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
@@ -122,9 +122,6 @@ K5 PMPM, 5+                 1,165.75      915.88      626.73        0.01</pre>
     <li><b>Reasonable-sounding checks fail on real data.</b> A few payments are negative and 278 outpatient claims have no start date. A strict &ldquo;payments are never negative&rdquo; check would fail every run, so the limits are explicit numbers in the configuration.</li>
     <li><b>Guessed column types are a risk.</b> <code>PROC IMPORT</code> guesses types from the data. An explicit <code>INPUT</code> statement keeps ids and codes as text, and loads faster.</li>
   </ol>
-
-  <h2>How it was built</h2>
-  <p>This project was built with an AI coding assistant, Claude Code, working from a written project plan, over two days and eighteen pull requests. The assistant wrote most of the SAS, Python and test code. I directed the build, set up the SAS account and approved each pull request. I am stating that plainly so a reader knows how this one was made.</p>
 
   <h2>Outcomes</h2>
   <ul>

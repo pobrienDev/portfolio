@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Case study: Medicaid Enrollment Pipeline — Patrick O'Brien</title>
-<meta name="description" content="A scheduled pipeline that loads public Medicaid and CHIP enrollment data into PostgreSQL: why a rerun changes nothing, what the real dataset did to the plan, and how it was built.">
+<meta name="description" content="A scheduled pipeline that loads public Medicaid and CHIP enrollment data into PostgreSQL: why a rerun changes nothing, and what the real dataset did to the plan.">
 <link rel="canonical" href="https://pobriendev.github.io/portfolio/case-studies/medicaid-enrollment-pipeline.html">
 <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
@@ -101,9 +101,6 @@
     <li><b>It let the tests share the database.</b> The planned test fixture truncated the tables at whatever <code>DATABASE_URL</code> pointed to. Locally the only database was the one real runs load into, so running the integration tests there would have emptied it. That is where the <code>_test</code> rule above came from.</li>
   </ol>
   <p>A smaller one in the same spirit: an unset repository secret reaches a workflow as an empty string, not as a missing variable, so the configuration check rejects blank values as well as absent ones. Otherwise the first sign of a missing secret is a confusing connection error.</p>
-
-  <h2>How it was built</h2>
-  <p>This project was built with an AI coding assistant, Claude Code, working from that written plan, in about a day. The assistant wrote most of the module and test code and ran the checks against the live API. I directed the build and set up the hosted database, the repository secrets and the schedule. I am stating that plainly so a reader knows how this one was made.</p>
 
   <h2>Outcomes</h2>
   <ul>
