@@ -902,6 +902,16 @@ sam@contoso.onmicrosoft.com    Stale Sam     true     2026-01-01    229
           <li>Three independent layers can stop a run: a log gate that blocks on errors, warnings, and the notes that usually mean wrong data; QA checks for duplicate keys, missing values, and orphan claims; and a reconciliation that recomputes all 24 KPI values in pandas from the raw files, following the written definitions and not the SAS code. The two sides agree to about 1e-12.</li>
           <li>Four bugs were planted in the SAS code one at a time and every one was caught, across all three layers; two of them left the SAS log clean. 210+ tests in CI, which also lints the SAS code. CI does not run SAS, so the SAS logic is verified by the reconciliation on each real run.</li>
         </ul>
+        <figure class="terminal">
+          <figcaption><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>planted bugs<span class="t-note">summary of docs/fault_tests.md, run of 5 Dec 2026</span></figcaption>
+          <pre tabindex="0"><span class="t-p">planted bug         caught by       SAS log    exit</span>
+duplicate rows      QA checks       clean      2
+misspelled name     log gate        NOTE only  3
+many-to-many merge  log gate        NOTE only  3
+31-day window       reconciliation  clean      4
+
+<span class="t-o">clean run afterwards: exit 0</span></pre>
+        </figure>
       </div>
 
       <div class="project-card featured fs is-featured">
