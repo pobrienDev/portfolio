@@ -63,8 +63,8 @@
 
   <h2>Three layers that can stop a run</h2>
   <p>Python drives SAS through saspy, one step at a time. Each layer catches a kind of mistake the others cannot, and each has its own exit code so a failed run says which one fired.</p>
-  <table>
-    <thead><tr><th>Layer</th><th>Catches</th><th>Exit</th></tr></thead>
+  <table aria-label="Three layers that can stop a run">
+    <thead><tr><th scope="col">Layer</th><th scope="col">Catches</th><th scope="col">Exit</th></tr></thead>
     <tbody>
       <tr><td>Log gate</td><td>ERRORs, WARNINGs, and the NOTEs that usually mean wrong data: uninitialized variables, many-to-many merges, implicit type conversions</td><td>3</td></tr>
       <tr><td>QA checks</td><td>Bad data in a clean log: duplicate keys, missing values, out-of-range values, orphan claims, row-count swings</td><td>2</td></tr>
@@ -88,8 +88,8 @@
 
   <h2>Planting bugs to test the checks</h2>
   <p>Checks that have never failed prove little. Four bugs were planted in a copy of the SAS code, one at a time, and the pipeline was run against each.</p>
-  <table>
-    <thead><tr><th>Planted bug</th><th>SAS log</th><th>Caught by</th></tr></thead>
+  <table aria-label="Planted bugs and what caught each">
+    <thead><tr><th scope="col">Planted bug</th><th scope="col">SAS log</th><th scope="col">Caught by</th></tr></thead>
     <tbody>
       <tr><td>Duplicate rows</td><td>Clean</td><td>QA: 68 duplicate keys in the staged inpatient table</td></tr>
       <tr><td>Misspelled name</td><td>A NOTE, no ERROR</td><td>Log gate: &ldquo;Variable SP_DIABETS is uninitialized&rdquo;</td></tr>
@@ -102,7 +102,7 @@
   <h2>SAS and pandas agree</h2>
   <figure class="terminal">
     <figcaption><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>reconciled KPIs<span class="t-note">values from the project README; same in SAS and pandas</span></figcaption>
-    <pre tabindex="0"><span class="t-p">KPI                             2008        2009        2010   tolerance</span>
+    <pre tabindex="0" role="region" aria-label="Reconciled KPI values by year"><span class="t-p">KPI                             2008        2009        2010   tolerance</span>
 K1 enrollees                 116,352     114,538     112,754       exact
 K2 Part A member-months    1,296,626   1,285,433   1,262,399       exact
 K3 admissions per 1,000       256.17      235.53      128.98        0.01
