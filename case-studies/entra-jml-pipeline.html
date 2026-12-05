@@ -20,10 +20,11 @@
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap"></noscript>
-<link rel="stylesheet" href="case-study.css">
+<link rel="stylesheet" href="case-study.css?v=2">
 <link rel="stylesheet" href="../assets/fx3d.css?v=15">
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to content</a>
 
 <header class="site-nav">
   <div class="wrap">
@@ -37,7 +38,7 @@
   </div>
 </header>
 
-<main class="wrap">
+<main class="wrap" id="main">
 <article>
   <p class="eyebrow">Case study &middot; Identity lifecycle automation</p>
   <h1>Account lifecycle driven by the HR record, with nothing to run and no credentials to store</h1>
@@ -112,8 +113,8 @@
     </svg>
   </figure>
   <p class="diagram-caption">Every resource in the picture is defined in Terraform. Neither function holds a key to anything: storage, the queue, the table, telemetry and Graph are all reached as the same managed identity.</p>
-  <table>
-    <thead><tr><th>Event</th><th>In the HR export</th><th>What the pipeline does</th></tr></thead>
+  <table aria-label="How it works">
+    <thead><tr><th scope="col">Event</th><th scope="col">In the HR export</th><th scope="col">What the pipeline does</th></tr></thead>
     <tbody>
       <tr><td>Join</td><td>An employee ID appears</td><td>Creates the account with a collision-safe UPN, sets department, title and hire date, adds the department&rsquo;s groups, sets the manager</td></tr>
       <tr><td>Move</td><td>Department, title or manager changes</td><td>Updates the attributes, adds the new role&rsquo;s groups and then removes the old ones, updates the manager</td></tr>
@@ -125,7 +126,7 @@
   <p>That is the property the design is built around, and it holds at two levels. The parser queues only what differs from the last export, so a repeat upload queues nothing. And if a message is delivered twice anyway, every step in the processor reads the directory first and acts only on the difference.</p>
   <figure class="terminal">
     <figcaption><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>the same files, twice<span class="t-note">from the sandbox tenant; made-up employees</span></figcaption>
-    <pre tabindex="0"><span class="t-p">#</span> <span class="t-c">day 1, 20 people: first run, then again</span>
+    <pre tabindex="0" role="region" aria-label="The same files, twice"><span class="t-p">#</span> <span class="t-c">day 1, 20 people: first run, then again</span>
 <span class="t-o">Summary: 84 done, 0 would, 0 skipped, 0 failed</span>
 <span class="t-hl">Summary: 0 done, 0 would, 84 skipped, 0 failed</span>
 
@@ -153,8 +154,8 @@
   <div class="decision"><p><b>Lock out first, clean up second.</b> The order comes straight from the CLI. A leaver is disabled and has their sessions revoked before anything else happens, and if the disable fails nothing further is attempted. The leave date is stamped last, only when every step before it worked, which is also how a repeat run knows the job is finished.</p></div>
 
   <h2>The guardrails</h2>
-  <table>
-    <thead><tr><th>Guardrail</th><th>What it prevents</th></tr></thead>
+  <table aria-label="The guardrails">
+    <thead><tr><th scope="col">Guardrail</th><th scope="col">What it prevents</th></tr></thead>
     <tbody>
       <tr><td>Mass-change brake</td><td>A truncated or wrong file offboarding half the company</td></tr>
       <tr><td>Row-level validation</td><td>One bad row stopping everyone else, or reading as a departure</td></tr>
@@ -172,7 +173,7 @@
   <p><b>A permission that had not taken effect yet.</b> Stamping the leave date needed one more Graph permission. It was granted two minutes before the first offboarding ran, and both leavers&rsquo; final step was refused. By then both had been locked out and removed from their groups. The queue retried, each retry skipped what was already done, and the third attempt stamped the date. Nobody intervened. It is the cleanest demonstration of the design I could have asked for, and it was not planned.</p>
   <figure class="terminal">
     <figcaption><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>audit log &mdash; one leaver, three attempts<span class="t-note">from the sandbox tenant; condensed</span></figcaption>
-    <pre tabindex="0">18:29:29  disable_account    <span class="t-o">done</span>
+    <pre tabindex="0" role="region" aria-label="Audit log — one leaver, three attempts">18:29:29  disable_account    <span class="t-o">done</span>
 18:29:29  revoke_sessions    <span class="t-o">done</span>
 18:29:29  remove_from_group  <span class="t-o">done</span>     jml-dept-finance
 18:29:29  stamp_leave_date   <span class="t-err">failed</span>   403 Authorization_RequestDenied

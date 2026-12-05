@@ -20,10 +20,11 @@
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap"></noscript>
-<link rel="stylesheet" href="case-study.css">
+<link rel="stylesheet" href="case-study.css?v=2">
 <link rel="stylesheet" href="../assets/fx3d.css?v=15">
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to content</a>
 
 <header class="site-nav">
   <div class="wrap">
@@ -37,7 +38,7 @@
   </div>
 </header>
 
-<main class="wrap">
+<main class="wrap" id="main">
 <article>
   <p class="eyebrow">Case study &middot; Policy as code</p>
   <h1>Conditional Access policies that change through a reviewed pull request</h1>
@@ -58,8 +59,8 @@
 
   <h2>The baseline</h2>
   <p>Seven policies, named <code>CA###-Who-What-Control</code> so they sort predictably and can be referenced unambiguously. Every one excludes the break-glass group, and every one was created in report-only.</p>
-  <table>
-    <thead><tr><th>Policy</th><th>Applies to</th><th>Control</th></tr></thead>
+  <table aria-label="The baseline">
+    <thead><tr><th scope="col">Policy</th><th scope="col">Applies to</th><th scope="col">Control</th></tr></thead>
     <tbody>
       <tr><td>CA001</td><td>All users, all apps</td><td>Require MFA</td></tr>
       <tr><td>CA002</td><td>Five privileged directory roles</td><td>Phishing-resistant authentication strength</td></tr>
@@ -85,8 +86,8 @@
   <div class="decision"><p><b>Deleting a policy is a deliberate act.</b> Removing, replacing or disabling a policy fails CI unless <code>ALLOW_CA_DELETE</code> is set, which no workflow currently does; a removal needs a deliberate workflow change as well as a reviewed PR. Protection should not disappear because a file was deleted in passing.</p></div>
 
   <h2>The guardrails</h2>
-  <table>
-    <thead><tr><th>Rule</th><th>What it prevents</th></tr></thead>
+  <table aria-label="The guardrails">
+    <thead><tr><th scope="col">Rule</th><th scope="col">What it prevents</th></tr></thead>
     <tbody>
       <tr><td>Break-glass excluded</td><td>A policy that could lock out every admin, including the emergency accounts</td></tr>
       <tr><td>Report-only on create</td><td>Enforcing an untested policy on day one</td></tr>
@@ -99,7 +100,7 @@
   <p>The checks are about two hundred lines of standard-library Python with tests that build small plans in the real <code>terraform show -json</code> shape, plus one redacted plan captured from the tenant, so the fixtures match the shape Terraform really emits. The same rules could be written in Rego and run with Conftest, which is the more common tool; Python keeps them in the stack the rest of my projects use, with no extra binary in CI.</p>
   <figure class="terminal">
     <figcaption><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>plan on PR &mdash; guardrail verdict<span class="t-note">from a deliberate failure test; IDs redacted, output condensed</span></figcaption>
-    <pre tabindex="0"><span class="t-p">$</span> <span class="t-c">terraform show -json tfplan &gt; plan.json</span>
+    <pre tabindex="0" role="region" aria-label="Plan on PR — guardrail verdict"><span class="t-p">$</span> <span class="t-c">terraform show -json tfplan &gt; plan.json</span>
 <span class="t-p">$</span> <span class="t-c">BREAKGLASS_GROUP_ID=&lt;group-id&gt; python3 ../guardrails/check_plan.py plan.json</span>
 <span class="t-err">::error::CA004-AllUsers-AzureMgmt-RequireMFA: must exclude the break-glass group</span>
 <span class="t-err">guardrails: 1 problem(s) found</span>
@@ -118,8 +119,8 @@ Plan: 0 to add, 1 to change, 0 to destroy.
   </figure>
 
   <h2>The pipeline</h2>
-  <table>
-    <thead><tr><th>Workflow</th><th>Identity</th><th>What happens</th></tr></thead>
+  <table aria-label="The pipeline">
+    <thead><tr><th scope="col">Workflow</th><th scope="col">Identity</th><th scope="col">What happens</th></tr></thead>
     <tbody>
       <tr><td>plan</td><td>ca-plan (read)</td><td>On every pull request: guardrail tests, format, validate, plan, guardrails on the plan JSON, then a redacted plan and verdict posted to the PR. <code>main</code> requires both checks to pass before merging.</td></tr>
       <tr><td>apply</td><td>ca-plan, then ca-apply (write)</td><td>On merge: a read-only preview, then the <code>production</code> GitHub environment waits for a human. After approval the write identity re-plans, re-runs the guardrails, and applies only that saved plan.</td></tr>
@@ -133,7 +134,7 @@ Plan: 0 to add, 1 to change, 0 to destroy.
   <p>The fix captured the script's exit code explicitly. The more important fix was proving it: a throwaway pull request that strips CA004's break-glass exclusion, which must go red and must say <b>Guardrails: FAILED</b> in its comment. It does. The pull request was closed without merging and stays in the history as the record that the net catches. A safety control that has never been seen to fail has not been tested.</p>
   <figure class="terminal">
     <figcaption><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>the throwaway PR's checks</figcaption>
-    <pre tabindex="0"><span class="t-p">$</span> <span class="t-c">gh pr checks 13</span>
+    <pre tabindex="0" role="region" aria-label="The throwaway PR&#x27;s checks"><span class="t-p">$</span> <span class="t-c">gh pr checks 13</span>
 <span class="t-o">guardrail tests   pass</span>
 <span class="t-err">plan              fail</span>    Guardrails: FAILED</pre>
   </figure>

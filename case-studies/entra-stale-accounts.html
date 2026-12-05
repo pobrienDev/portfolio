@@ -20,10 +20,11 @@
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap"></noscript>
-<link rel="stylesheet" href="case-study.css">
+<link rel="stylesheet" href="case-study.css?v=2">
 <link rel="stylesheet" href="../assets/fx3d.css?v=15">
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to content</a>
 
 <header class="site-nav">
   <div class="wrap">
@@ -37,7 +38,7 @@
   </div>
 </header>
 
-<main class="wrap">
+<main class="wrap" id="main">
 <article>
   <p class="eyebrow">Case study &middot; Open source</p>
   <h1>A stale-account check that any Entra admin can <span class="mono">pip install</span></h1>
@@ -71,7 +72,7 @@
   <h2>What a run looks like</h2>
   <figure class="terminal">
     <figcaption><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>entra-stale-accounts<span class="t-note">sample run, placeholder data</span></figcaption>
-    <pre tabindex="0"><span class="t-p">$</span> <span class="t-c">pip install entra-stale-accounts</span>
+    <pre tabindex="0" role="region" aria-label="entra-stale-accounts"><span class="t-p">$</span> <span class="t-c">pip install entra-stale-accounts</span>
 <span class="t-p">$</span> <span class="t-c">entra-stale-accounts check --days 90</span>
 USER PRINCIPAL NAME            DISPLAY NAME  ENABLED  LAST SIGN-IN  DAYS
 -----------------------------  ------------  -------  ------------  -----

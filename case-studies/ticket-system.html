@@ -20,7 +20,7 @@
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap"></noscript>
-<link rel="stylesheet" href="case-study.css">
+<link rel="stylesheet" href="case-study.css?v=2">
 <link rel="stylesheet" href="../assets/fx3d.css?v=15">
 <style>
   /* full-stack track colour, matching this project's card and map system */
@@ -28,6 +28,7 @@
 </style>
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to content</a>
 
 <header class="site-nav">
   <div class="wrap">
@@ -41,7 +42,7 @@
   </div>
 </header>
 
-<main class="wrap">
+<main class="wrap" id="main">
 <article>
   <p class="eyebrow">Case study &middot; Full-stack</p>
   <h1>A helpdesk ticket system where every change has a name on it</h1>
@@ -73,8 +74,8 @@
   <div class="decision"><p><b>Two roles, and admin is a flag, not a feature.</b> There is one boolean on the user, and the only way to set it is the seed script. No endpoint promotes a user, so an attacker who gains one account cannot talk the API into a second role. The cost is that user administration happens outside the app, which I would change before this ran for a real team.</p></div>
 
   <h2>Who can do what</h2>
-  <table>
-    <thead><tr><th>Action</th><th>User</th><th>Admin</th></tr></thead>
+  <table aria-label="Who can do what">
+    <thead><tr><th scope="col">Action</th><th scope="col">User</th><th scope="col">Admin</th></tr></thead>
     <tbody>
       <tr><td>Create a ticket, comment on a visible ticket</td><td>Yes</td><td>Yes</td></tr>
       <tr><td>Read a ticket, its comments and its audit history</td><td>Owned or assigned only; anything else is 404</td><td>All tickets</td></tr>
@@ -92,7 +93,7 @@
   <p>The backend suite runs against in-memory SQLite locally, which keeps a full run under a minute and a half, and against a PostgreSQL 16 service in CI, which is what production uses. The CI job does more than run tests: it applies every migration, runs Alembic's own check for model drift, verifies the status enum and the priority constraint directly against the database, then downgrades to nothing and upgrades again, so a migration that cannot be reversed fails the build. A second job lints, tests and builds the front end. A third builds the Docker image and import-checks the application inside it, which catches a missing dependency but does not start the server; a pull request that boots the real container and waits for its health check is open and not yet merged.</p>
   <figure class="terminal">
     <figcaption><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>pytest &mdash; backend suite<span class="t-note">local run on SQLite, output condensed</span></figcaption>
-    <pre tabindex="0"><span class="t-p">$</span> <span class="t-c">pytest --cov=app</span>
+    <pre tabindex="0" role="region" aria-label="pytest — backend suite"><span class="t-p">$</span> <span class="t-c">pytest --cov=app</span>
 <span class="t-o">tests/test_auth.py ............................</span>
 <span class="t-o">tests/test_lifecycle.py ..................................</span>
 <span class="t-o">tests/test_tickets.py ...........................................</span>

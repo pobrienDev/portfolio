@@ -20,7 +20,7 @@
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap"></noscript>
-<link rel="stylesheet" href="case-study.css">
+<link rel="stylesheet" href="case-study.css?v=2">
 <link rel="stylesheet" href="../assets/fx3d.css?v=15">
 <style>
   /* data-pipelines track colour, matching this project's card and map system */
@@ -28,6 +28,7 @@
 </style>
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to content</a>
 
 <header class="site-nav">
   <div class="wrap">
@@ -41,7 +42,7 @@
   </div>
 </header>
 
-<main class="wrap">
+<main class="wrap" id="main">
 <article>
   <p class="eyebrow">Case study &middot; Data pipeline</p>
   <h1>A Medicaid enrollment pipeline that can run twice and change nothing</h1>
@@ -77,7 +78,7 @@
   <h2>What a run looks like</h2>
   <figure class="terminal">
     <figcaption><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>scheduled run<span class="t-note">GitHub Actions, 10 Nov 2026; log condensed</span></figcaption>
-    <pre tabindex="0"><span class="t-p">$</span> <span class="t-c">python -m pipeline.run</span>
+    <pre tabindex="0" role="region" aria-label="Scheduled run"><span class="t-p">$</span> <span class="t-c">python -m pipeline.run</span>
 18:53:40 INFO  pipeline: run 1 started (source_type=api)
 18:53:44 INFO  pipeline.extract: fetched 220 rows (offset=11000)
 18:53:44 INFO  pipeline.extract: saved raw copy: data/enrollment_raw_20261110T185344Z.csv (11220 rows)
@@ -86,7 +87,7 @@
   <p>Three consecutive runs against a local database, two through the API and one through the CSV fallback, each recorded in the audit table. The enrollment table held 5,661 rows after the first and after the third.</p>
   <figure class="terminal">
     <figcaption><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>pipeline_runs<span class="t-note">local Postgres, 10 Nov 2026</span></figcaption>
-    <pre tabindex="0"> run_id | status  | rows_extracted | rows_loaded | error | secs
+    <pre tabindex="0" role="region" aria-label="pipeline_runs"> run_id | status  | rows_extracted | rows_loaded | error | secs
 --------+---------+----------------+-------------+-------+------
       1 | success |          11220 |        5661 |       |  3.2
       2 | success |          11220 |        5661 |       |  2.8
