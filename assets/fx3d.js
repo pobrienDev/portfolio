@@ -167,7 +167,7 @@
       }
     });
     var systems = mnodes.filter(function(n){ return n.kind === 'track'; });
-    var focusKey = null, rotT = 0, turning = false;
+    var focusKey = null, rotT = 0, turning = false, zoomS = 1, shiftY = 0;
     var mw = 0, mh = 0, rotY = 0, rot0 = 0, sway = 0, rotX = 0.52, velY = 0.12, hot = null, drag = null, dragged = false, visible = false;
     function activate(n){
       if(mini){
@@ -269,16 +269,27 @@
         }
         rotY = rot0 + Math.sin(sway) * (compact ? 0.55 : focusKey ? 0.16 : 0.38);
         var cy = Math.cos(rotY), sy = Math.sin(rotY), cx = Math.cos(rotX), sx = Math.sin(rotX);
-        var fit = Math.min(mw / 860, mh / 700), cam = 900, i, n, e, ox = mw / 2, oy = mh / 2;
+        // zoomS / shiftY keep the whole structure inside the stage, top to bottom, at any rotation:
+        // they are eased toward what the last frame's measured height asked for.
+        var fit = Math.min(mw / 860, mh / 700) * zoomS, cam = 900, i, n, e, ox = mw / 2, oy = mh / 2 + shiftY;
+        var yLo = 1e9, yHi = -1e9;
         for(i = 0; i < mnodes.length; i++){
           n = mnodes[i];
           var x = n.p[0] * cy + n.p[2] * sy, z = -n.p[0] * sy + n.p[2] * cy;
           var y = n.p[1] * cx - z * sx; z = n.p[1] * sx + z * cx;
           var k = cam / (cam + z) * fit;
           n.sx = ox + x * k; n.sy = oy + y * k; n.k = k; n.z = z;
+          if(n.kind !== 'tip'){ var yr = y * k / zoomS; if(yr < yLo){ yLo = yr; } if(yr > yHi){ yHi = yr; } }
           n.a = clamp(0.72 - z / 900, n.kind === 'track' ? 0.85 : n.kind === 'project' ? 0.6 : 0.4, 1);
           n.f += ((focusKey && n.tk && n.tk !== focusKey ? 0.25 : 1) - n.f) * Math.min(1, dt * 5);
           n.a *= n.f;   // gentle depth fade, so the far system is not washed out
+        }
+        if(!compact && yHi > yLo){
+          var padT = 48, padB = 34;                       // group names sit above their star; dots need room below
+          var zt = Math.min(1, (mh - padT - padB) / (yHi - yLo));
+          var st = (padT + (mh - padB)) / 2 - mh / 2 - (yLo + yHi) / 2 * zt;
+          var ez = Math.min(1, dt * 4);
+          zoomS += (zt - zoomS) * ez; shiftY += (st - shiftY) * ez;
         }
         function local3(s, lx, ly, lz){
           var x3 = lx * cy + lz * sy, z3 = -lx * sy + lz * cy;
