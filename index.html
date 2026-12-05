@@ -641,7 +641,7 @@
     html{ scroll-behavior: auto; }
   }
 </style>
-<link rel="stylesheet" href="assets/fx3d.css?v=14">
+<link rel="stylesheet" href="assets/fx3d.css?v=15">
 <script>try{var f=localStorage.getItem('fx3d');if(f?f==='on':!matchMedia('(prefers-reduced-motion: reduce)').matches){document.documentElement.classList.add('fx','fx-home','fx-pending')}}catch(e){}</script>
 </head>
 <body id="top">
@@ -888,6 +888,22 @@ sam@contoso.onmicrosoft.com    Stale Sam     true     2026-01-01    229
         </figure>
       </div>
 
+      <div class="project-card wide data">
+        <h3>SynPUF Claims Pipeline</h3>
+        <div class="card-links">
+          <a class="repo-link" href="https://github.com/pobriendev/synpuf-claims-pipeline" target="_blank" rel="noopener">github.com/pobriendev/synpuf-claims-pipeline</a>
+        </div>
+        <p class="tagline">A SAS and Python pipeline for public synthetic Medicare claims: SAS builds the tables and reports, and pandas independently recomputes the key numbers, so every published figure is verified two ways.</p>
+        <div class="stack-tags">
+          <span>SAS</span><span>Python</span><span>pandas</span><span>saspy</span><span>GitHub Actions</span><span>pytest</span>
+        </div>
+        <ul>
+          <li>One command takes five raw CMS DE-SynPUF files (857,563 claim rows and 343,644 beneficiary-year rows) to analysis tables, 44 data-quality checks, and an Excel and PDF report in about a minute. Python drives SAS through saspy and scans every SAS log before the next step starts. The data is public and synthetic, with no PHI.</li>
+          <li>Three independent layers can stop a run: a log gate that blocks on errors, warnings, and the notes that usually mean wrong data; QA checks for duplicate keys, missing values, and orphan claims; and a reconciliation that recomputes all 24 KPI values in pandas from the raw files, following the written definitions and not the SAS code. The two sides agree to about 1e-12.</li>
+          <li>Four bugs were planted in the SAS code one at a time and every one was caught, across all three layers; two of them left the SAS log clean. 210+ tests in CI, which also lints the SAS code. CI does not run SAS, so the SAS logic is verified by the reconciliation on each real run.</li>
+        </ul>
+      </div>
+
       <div class="project-card featured fs is-featured">
         <a class="shot" href="https://dartmetrics.onrender.com" target="_blank" rel="noopener">
           <img src="assets/dartmetrics.jpg" alt="DartMetrics live 501 scoring screen with dart entry keypad" loading="lazy" width="960" height="600">
@@ -1063,7 +1079,7 @@ sam@contoso.onmicrosoft.com    Stale Sam     true     2026-01-01    229
     type();
   })();
 </script>
-<script src="assets/fx3d.js?v=14"></script>
+<script src="assets/fx3d.js?v=15"></script>
 
 </body>
 </html>
