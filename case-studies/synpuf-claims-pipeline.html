@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Case study: SynPUF Claims Pipeline — Patrick O'Brien</title>
+<meta name="description" content="A SAS and Python pipeline for public synthetic Medicare claims: why every figure is computed twice, what four planted bugs showed about a clean SAS log, and how it was built.">
+<link rel="canonical" href="https://pobriendev.github.io/portfolio/case-studies/synpuf-claims-pipeline.html">
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
+<meta name="theme-color" content="#10141A">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://pobriendev.github.io/portfolio/case-studies/synpuf-claims-pipeline.html">
+<meta property="og:title" content="Case study: SynPUF Claims Pipeline">
+<meta property="og:description" content="A SAS and Python pipeline for synthetic Medicare claims where pandas recomputes every figure SAS reports.">
+<meta property="og:image" content="https://pobriendev.github.io/portfolio/assets/og-card-2026-12-05.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap"></noscript>
+<link rel="stylesheet" href="case-study.css">
+<link rel="stylesheet" href="../assets/fx3d.css?v=15">
+<style>
+  /* data-pipelines track colour, matching this project's card and map system */
+  :root{ --accent: #BBA6FF; --accent-dim: #8F7BDB; --accent-soft: rgba(187,166,255,0.12); }
+  @media (max-width: 640px){ td:first-child{ white-space: normal; } th, td{ padding: 9px 6px; } }
+</style>
+</head>
+<body>
+
+<header class="site-nav">
+  <div class="wrap">
+    <a class="name" href="../index.html">Patrick O'Brien</a>
+    <nav>
+      <a href="../index.html#projects">Projects</a>
+      <a href="../index.html#about">About</a>
+      <a href="../index.html#contact">Contact</a>
+      <a class="nav-resume" href="../assets/Patrick_OBrien_Resume.pdf" target="_blank" rel="noopener">Resume</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+<article>
+  <p class="eyebrow">Case study &middot; Data pipeline</p>
+  <h1>A SAS claims pipeline where a second program checks every number</h1>
+  <p class="lede">SAS builds analysis tables and a report from synthetic Medicare claims. Then pandas, written from the same definitions but not from the SAS code, recomputes the key figures from the raw files, and the run stops if the two disagree. The point of the project is one question: how do you know a SAS job that finished without errors produced the right numbers?</p>
+  <div class="stack-tags">
+    <span>SAS</span><span>Python</span><span>pandas</span><span>saspy</span><span>pytest</span><span>GitHub Actions</span>
+  </div>
+  <ul class="facts">
+    <li><b>857,563</b><span>claim rows, plus 343,644 beneficiary-year rows</span></li>
+    <li><b>44</b><span>data-quality checks on every run</span></li>
+    <li><b>24</b><span>KPI values computed twice, in SAS and in pandas</span></li>
+    <li><b>4 of 4</b><span>planted bugs caught</span></li>
+  </ul>
+
+  <h2>The problem</h2>
+  <p>A SAS log can be clean while the output is wrong. A misspelled variable name is a NOTE, not an ERROR: the step finishes and a column quietly becomes missing. A merge with repeated keys on both sides is also only a NOTE. A duplicated row, or a date window that is off by one day, leaves nothing in the log at all.</p>
+  <p>The data here is the CMS DE-SynPUF, a public, synthetic sample of Medicare claims with no PHI. CMS says it has very limited inferential value, so this is an engineering project and not a statistical one: the numbers show that the pipeline is right, not anything about Medicare. One command, <code>python -m pipeline run</code>, takes five raw CMS files to analysis tables, QA results, a reconciliation and an Excel and PDF report in about a minute.</p>
+
+  <h2>Three layers that can stop a run</h2>
+  <p>Python drives SAS through saspy, one step at a time. Each layer catches a kind of mistake the others cannot, and each has its own exit code so a failed run says which one fired.</p>
+  <table>
+    <thead><tr><th>Layer</th><th>Catches</th><th>Exit</th></tr></thead>
+    <tbody>
+      <tr><td>Log gate</td><td>ERRORs, WARNINGs, and the NOTEs that usually mean wrong data: uninitialized variables, many-to-many merges, implicit type conversions</td><td>3</td></tr>
+      <tr><td>QA checks</td><td>Bad data in a clean log: duplicate keys, missing values, out-of-range values, orphan claims, row-count swings</td><td>2</td></tr>
+      <tr><td>Reconciliation</td><td>Wrong logic in well-formed tables: the KPIs recomputed in pandas from the raw CSVs</td><td>4</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Decisions worth defending</h2>
+
+  <div class="decision"><p><b>The definitions are a document, and both sides follow it.</b> The five KPIs (enrollees, member-months, admissions per 1,000, 30-day readmission rate, and cost per member per month by number of chronic conditions) are written out in <code>docs/kpis.md</code>. The SAS and pandas implementations each follow that text and never each other&rsquo;s code. A definition changes there first, then in the code. That is what makes the two results independent enough for their agreement to mean something.</p></div>
+
+  <div class="decision"><p><b>Recompute, do not snapshot.</b> A snapshot test tells you a number changed. It cannot tell you the number was wrong to begin with. Two implementations that agree to about 1e-12 on all 24 values is stronger evidence, at the cost of keeping a second, small implementation: the pandas side computes the KPIs and nothing else.</p></div>
+
+  <div class="decision"><p><b>The log gate reads NOTEs, not only ERRORs.</b> Every SAS log is scanned before the next step starts. The gate blocks on every ERROR and WARNING and on the NOTEs that usually mean wrong data. Messages known to be harmless can be approved in an allowlist file; ERRORs cannot.</p></div>
+
+  <div class="decision"><p><b>Fail fast, and always leave a record.</b> A blocking failure stops the run at that step, so bad data never reaches a report. The run manifest, with timings, row counts and results, is written whether the run succeeds or fails.</p></div>
+
+  <div class="decision"><p><b>One configuration file for both languages.</b> Tolerances, QA limits, years and paths live in one YAML file that Python pushes into SAS as macro variables. A test checks that the defaults used when a SAS program is run by hand match that file.</p></div>
+
+  <div class="decision"><p><b>CI does not run SAS.</b> SAS runs on the free SAS OnDemand for Academics service, which is for learning use. Putting its credentials in CI and running unattended jobs against it would be fragile and not what the service is for. CI runs the Python tests, a linter, a static check of the SAS code and a guard that blocks credentials and data files. The SAS logic itself is verified by the reconciliation on each real run, and a sample report from a real run is committed.</p></div>
+
+  <h2>Planting bugs to test the checks</h2>
+  <p>Checks that have never failed prove little. Four bugs were planted in a copy of the SAS code, one at a time, and the pipeline was run against each.</p>
+  <table>
+    <thead><tr><th>Planted bug</th><th>SAS log</th><th>Caught by</th></tr></thead>
+    <tbody>
+      <tr><td>Duplicate rows</td><td>Clean</td><td>QA: 68 duplicate keys in the staged inpatient table</td></tr>
+      <tr><td>Misspelled name</td><td>A NOTE, no ERROR</td><td>Log gate: &ldquo;Variable SP_DIABETS is uninitialized&rdquo;</td></tr>
+      <tr><td>Many-to-many merge</td><td>A NOTE, no ERROR</td><td>Log gate: &ldquo;repeats of BY values&rdquo;</td></tr>
+      <tr><td>31-day window</td><td>Clean, and QA passes</td><td>Reconciliation: the readmission rate differs in all three years</td></tr>
+    </tbody>
+  </table>
+  <p>The last one is the reason the reconciliation exists. A readmission window of 31 days instead of 30 produces a clean log and a well-formed table that passes every QA check. Only the independent pandas calculation disagrees with it. A clean run afterwards passed with exit code 0. The fault tests need a live SAS session, so they are run by hand; CI checks that each planted change still applies to the current code, so the tool cannot quietly go stale.</p>
+
+  <h2>SAS and pandas agree</h2>
+  <figure class="terminal">
+    <figcaption><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>reconciled KPIs<span class="t-note">values from the project README; same in SAS and pandas</span></figcaption>
+    <pre tabindex="0"><span class="t-p">KPI                             2008        2009        2010   tolerance</span>
+K1 enrollees                 116,352     114,538     112,754       exact
+K2 Part A member-months    1,296,626   1,285,433   1,262,399       exact
+K3 admissions per 1,000       256.17      235.53      128.98        0.01
+K4 30-day readmit rate        0.1545      0.0760      0.0420      0.0001
+K5 PMPM, 0 conditions          20.29       27.57       32.52        0.01
+K5 PMPM, 1-2                  157.63      196.60      182.44        0.01
+K5 PMPM, 3-4                  353.86      418.54      368.44        0.01
+K5 PMPM, 5+                 1,165.75      915.88      626.73        0.01</pre>
+  </figure>
+  <p>The fall from 2008 to 2010 is how the synthetic data was built, not a real trend.</p>
+
+  <h2>What the real files changed</h2>
+  <p>The KPI definitions were agreed only after profiling the real files, and the profile changed them.</p>
+  <ol>
+    <li><b>A claim is not always one row.</b> 68 inpatient claims span two segment rows, and in 61 of them the segments carry different admission dates. Claims are collapsed to one row each, with the earliest admission and the latest discharge, before anything is counted.</li>
+    <li><b>Checking only the next stay undercounts readmissions.</b> Hospital stays overlap in this data: 1,875 begin before the same person&rsquo;s previous stay ends. Looking only at the next stay in date order finds 6,420 readmissions; looking at any later stay finds 6,755. In SAS that means a self-join, because <code>LAG</code> alone gives the lower answer.</li>
+    <li><b>Reasonable-sounding checks fail on real data.</b> A few payments are negative and 278 outpatient claims have no start date. A strict &ldquo;payments are never negative&rdquo; check would fail every run, so the limits are explicit numbers in the configuration.</li>
+    <li><b>Guessed column types are a risk.</b> <code>PROC IMPORT</code> guesses types from the data. An explicit <code>INPUT</code> statement keeps ids and codes as text, and loads faster.</li>
+  </ol>
+
+  <h2>How it was built</h2>
+  <p>This project was built with an AI coding assistant, Claude Code, working from a written project plan, over two days and eighteen pull requests. The assistant wrote most of the SAS, Python and test code. I directed the build, set up the SAS account and approved each pull request. I am stating that plainly so a reader knows how this one was made.</p>
+
+  <h2>Outcomes</h2>
+  <ul>
+    <li>One command runs ingest, upload, stage, mart, QA, reconciliation and report, and stops at the first failure with an exit code that names the layer.</li>
+    <li>All 24 KPI values agree between SAS and pandas within their tolerances; the largest difference is about 1e-12.</li>
+    <li>Four planted bugs were caught, across all three layers. Two of them left the SAS log clean.</li>
+    <li>210+ Python tests in CI, alongside a static check of the SAS code and a guard against committing credentials, data files or logs.</li>
+  </ul>
+
+  <h2>Limitations</h2>
+  <ul>
+    <li>The data is synthetic, and only Sample 1 of the 20 DE-SynPUF samples is used.</li>
+    <li>The readmission rate is an engineering measure, not a clinical quality measure: it does not exclude deaths or planned readmissions, and 2010 is slightly understated for lack of follow-up.</li>
+    <li>Cost uses the yearly totals in the beneficiary file; the carrier and Part D claim files are not loaded.</li>
+    <li>Because CI does not run SAS, a change to the SAS code is only proven by the next real run.</li>
+  </ul>
+
+  <div class="links">
+    <a href="https://github.com/pobrienDev/synpuf-claims-pipeline" target="_blank" rel="noopener">Repository &#8599;</a>
+    <a href="https://github.com/pobrienDev/synpuf-claims-pipeline/blob/main/docs/kpis.md" target="_blank" rel="noopener">KPI definitions &#8599;</a>
+    <a href="https://github.com/pobrienDev/synpuf-claims-pipeline/blob/main/docs/fault_tests.md" target="_blank" rel="noopener">Fault tests &#8599;</a>
+    <a href="https://github.com/pobrienDev/synpuf-claims-pipeline/blob/main/reports/sample/synpuf_report_2009_all.pdf" target="_blank" rel="noopener">Sample report (PDF) &#8599;</a>
+    <a href="medicaid-enrollment-pipeline.html">Medicaid pipeline case study &rarr;</a>
+  </div>
+</article>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a href="../index.html#projects">&larr; Back to projects</a> &nbsp;&middot;&nbsp; &copy; <span id="year"></span> Patrick O'Brien
+  </div>
+</footer>
+<script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+<script src="../assets/fx3d.js?v=15"></script>
+</body>
+</html>
