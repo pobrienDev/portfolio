@@ -121,7 +121,10 @@
       var ang = ti * 2.094 + 0.5, d = norm([Math.cos(ang), (ti - 1) * 0.3, Math.sin(ang)]);
       var dist = mine.length > 4 ? 255 : mine.length > 1 ? 205 : 170;
       var T = [d[0] * dist, d[1] * dist, d[2] * dist];
-      var nrm = norm([0.42 * Math.cos(ang * 1.7 + 1), 1, 0.42 * Math.sin(ang * 1.7 + 1)]);
+      // The middle system sits level with the eye, so its plane leans further over: seen edge-on,
+      // two projects would land on one line with their names on top of each other.
+      var lean = ti === 1 ? 1.15 : 0.42, ph = ti === 1 ? Math.PI : ang * 1.7 + 1;
+      var nrm = norm([lean * Math.cos(ph), 1, lean * Math.sin(ph)]);
       var u = norm(cross(nrm, [0.2, 0, 1])), v = cross(nrm, u);
       var tn = add({ p: T, r: 7, col: tr.col, kind: 'track', track: tr.key, ang: ang, parent: core });
       medges.push([core, tn]);
