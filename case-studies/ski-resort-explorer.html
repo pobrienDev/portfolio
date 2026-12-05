@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Case study: Ski Resort Explorer — Patrick O'Brien</title>
+<meta name="description" content="A React and Flask app over 423 ski resorts: checking every row of the dataset against published sources, keeping the weather API key out of the browser, and testing the data itself in CI.">
+<link rel="canonical" href="https://pobriendev.github.io/portfolio/case-studies/ski-resort-explorer.html">
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
+<meta name="theme-color" content="#10141A">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://pobriendev.github.io/portfolio/case-studies/ski-resort-explorer.html">
+<meta property="og:title" content="Case study: Ski Resort Explorer">
+<meta property="og:description" content="A React and Flask app over 423 ski resorts, with every row checked against a published source and the data tested in CI.">
+<meta property="og:image" content="https://pobriendev.github.io/portfolio/assets/og-card-2026-12-05.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap"></noscript>
+<link rel="stylesheet" href="case-study.css?v=2">
+<link rel="stylesheet" href="../assets/fx3d.css?v=15">
+<style>
+  /* full-stack track colour, matching this project's card and map system */
+  :root{ --accent: #5CC4CF; --accent-dim: #3E939C; --accent-soft: rgba(92,196,207,0.12); }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-nav">
+  <div class="wrap">
+    <a class="name" href="../index.html">Patrick O'Brien</a>
+    <nav>
+      <a href="../index.html#projects">Projects</a>
+      <a href="../index.html#about">About</a>
+      <a href="../index.html#contact">Contact</a>
+      <a class="nav-resume" href="../assets/Patrick_OBrien_Resume.pdf" target="_blank" rel="noopener">Resume</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap" id="main">
+<article>
+  <p class="eyebrow">Case study &middot; Full-stack</p>
+  <h1>A ski resort explorer whose data had to be checked before it could be trusted</h1>
+  <p class="lede">The app is simple to describe: browse 423 ski resorts on a map, compare elevation, lifts, runs and trail difficulty, and see live weather for each one. The interesting work was underneath. The dataset it started from was wrong in most rows, the schema did not enforce what it claimed to, and the weather API key was sitting in the public JavaScript bundle.</p>
+  <div class="stack-tags">
+    <span>React 19 &amp; Vite</span><span>Material UI</span><span>Leaflet</span><span>Flask</span><span>MySQL</span><span>OpenWeatherMap API</span><span>pytest &amp; Vitest</span><span>Docker Compose</span><span>GitHub Actions</span>
+  </div>
+  <ul class="facts">
+    <li><b>423</b><span>resorts, each with a recorded source and check date</span></li>
+    <li><b>387 of 433</b><span>original rows corrected against published sources</span></li>
+    <li><b>70</b><span>tests: 38 for the API and data, 32 for the React client</span></li>
+    <li><b>0</b><span>API keys in the browser bundle</span></li>
+  </ul>
+
+  <h2>The problem</h2>
+  <p>A resort explorer is only as good as its numbers, and these had never been checked. The first version worked: a Flask API read resorts from MySQL and a React front end drew them. But a table of 433 rows that looks plausible is not the same as one that is right, and checking turned up a resort plotted in Siberia and a base elevation that was higher than its summit.</p>
+  <p>Two other problems were structural. The front end called OpenWeather directly, so the API key was compiled into the bundle where anyone could read it from dev tools or from the radar tile URLs. And the database&rsquo;s foreign keys each pointed at their own table, so they constrained nothing.</p>
+
+  <h2>Decisions worth defending</h2>
+
+  <div class="decision"><p><b>Every row says where it came from.</b> All 433 resorts were checked against their official mountain-stats pages, with Wikipedia or OnTheSnow as fallbacks. Each row now carries a <code>source_url</code> and a <code>verified_on</code> date, and the detail page shows them. Corrections that rested on a single weak source, or whose published ratings did not sum to 100%, were held back and listed in a verification document instead of being applied quietly.</p></div>
+
+  <div class="decision"><p><b>The data is tested, not only the code.</b> The integration tests load the committed dump into a throwaway database and check it: every row sourced, summit above base, vertical drop positive and in metres, trail ratings summing to about 100%, coordinates inside the resort&rsquo;s country, foreign keys intact, names unique. CI runs them against a MySQL 8.4 service on every push, so a bad edit to the dump fails the build.</p></div>
+
+  <div class="decision"><p><b>The weather key never reaches the browser.</b> Flask holds the key and exposes two proxy routes, one for current conditions and one for radar tiles. The React app calls those routes; Flask forwards the request upstream. Anything prefixed <code>VITE_</code> is compiled into the public bundle, so the key is simply never given that prefix.</p></div>
+
+  <div class="decision"><p><b>Errors stay on the server.</b> A failed query returns a generic message instead of echoing the database driver&rsquo;s error, and an upstream weather failure returns a plain 502 while the real OpenWeather status is logged server-side.</p></div>
+
+  <div class="decision"><p><b>Cache the weather, never the failures.</b> Weather responses are cached in memory for ten minutes, keyed by coordinates rounded to about a kilometre, and radar tiles are cached per tile. Repeat views and panning the radar do not each cost an upstream call. Upstream failures are never cached, and every response carries an <code>X-Cache</code> header so the behaviour is visible.</p></div>
+
+  <div class="decision"><p><b>Fetch the resort list once.</b> A single provider fetches the list and the home grid, table, map and detail pages all read from it, so moving between pages makes no new API requests.</p></div>
+
+  <div class="decision"><p><b>Same origin in development, CORS only on request.</b> The Vite dev server proxies <code>/api</code> to Flask, so the browser never makes a cross-origin call and the wildcard CORS origin could be removed. CORS is enabled only when an origin list is set explicitly.</p></div>
+
+  <h2>What the weather routes return</h2>
+  <table aria-label="What the weather routes return">
+    <thead><tr><th scope="col">Situation</th><th scope="col">Response</th></tr></thead>
+    <tbody>
+      <tr><td>Key not set</td><td>503, and the rest of the app still works</td></tr>
+      <tr><td>Bad coordinates</td><td>400</td></tr>
+      <tr><td>OpenWeather down</td><td>502 with a generic body; the upstream status is logged, not returned</td></tr>
+      <tr><td>Repeat request</td><td>Served from the cache, marked <code>X-Cache: HIT</code></td></tr>
+    </tbody>
+  </table>
+
+  <h2>What checking every row found</h2>
+  <ol>
+    <li><b>Most rows needed a correction.</b> 387 of 433 resorts changed: 247 website URLs, about 180 difficulty breakdowns, 188 run counts, 139 lift counts, 108 acreages, 95 vertical drops, 69 summit and 63 base elevations.</li>
+    <li><b>79 resorts were more than 2 km from where they were plotted.</b> One, Powder King, had a longitude with the wrong sign, which put a British Columbia resort in Siberia.</li>
+    <li><b>Ten rows were not ski resorts any more.</b> Areas that had closed, one that had been merged into Big Sky, and one that is a cross-country area with no lifts were removed. That is how 433 became 423.</li>
+    <li><b>The foreign keys pointed at their own tables.</b> Resorts referenced resorts and states referenced states. They now reference states and countries, and an integration test checks them.</li>
+    <li><b>A column that was too narrow had clamped 22 vertical drops to 999.9999.</b> The column was widened and the values recomputed.</li>
+    <li><b>Units and neighbours leaked in.</b> One vertical drop was metres labelled as feet, and one resort carried another resort&rsquo;s summit and base.</li>
+    <li><b>Some published numbers do not agree with themselves.</b> Steamboat&rsquo;s official ratings sum to 106%. Those cases are documented as judgement calls and not forced to fit.</li>
+  </ol>
+  <p>A second, deeper pass resolved the 30 resorts the first pass could not confirm, using trail map PDFs, press kits and ski association directories: 26 confirmed from the official site or two agreeing sources, 3 on the best single source available, and one removed.</p>
+
+  <h2>Outcomes</h2>
+  <ul>
+    <li>423 resorts, every one with a source and a check date, and a verification document listing each removal and each judgement call.</li>
+    <li>70 tests in CI: 38 on the server, including data-integrity checks against a real MySQL, and 32 on the client with Vitest and Testing Library.</li>
+    <li>The OpenWeather key is read only by Flask. The app runs without it and shows a weather error in place of conditions.</li>
+    <li><code>docker compose up</code> brings up MySQL seeded from the dump, the API behind gunicorn and the client with hot reload. CI validates the compose file and builds both images.</li>
+  </ul>
+
+  <h2>Limitations</h2>
+  <ul>
+    <li>There is no hosted demo; the app runs locally or through Docker Compose.</li>
+    <li>The verification is a snapshot from October 2026. Resorts change lifts and trail counts every season, and nothing re-checks the rows on a schedule.</li>
+    <li>The weather cache is per process, which suits one small server and would not be shared across several.</li>
+    <li>Three resorts rest on a single source, and a few figures remain judgement calls where no two sources agree.</li>
+  </ul>
+
+  <div class="links">
+    <a href="https://github.com/pobrienDev/ski-resort-explorer" target="_blank" rel="noopener">Repository &#8599;</a>
+    <a href="https://github.com/pobrienDev/ski-resort-explorer/blob/main/docs/data-verification.md" target="_blank" rel="noopener">Data verification notes &#8599;</a>
+    <a href="https://github.com/pobrienDev/ski-resort-explorer/actions" target="_blank" rel="noopener">CI runs &#8599;</a>
+    <a href="ticket-system.html">Ticket system case study &rarr;</a>
+  </div>
+</article>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a href="../index.html#projects">&larr; Back to projects</a> &nbsp;&middot;&nbsp; &copy; <span id="year"></span> Patrick O'Brien
+  </div>
+</footer>
+<script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+<script src="../assets/fx3d.js?v=15"></script>
+</body>
+</html>
