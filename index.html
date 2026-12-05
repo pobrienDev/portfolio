@@ -392,6 +392,7 @@
     color: var(--text-dim);
   }
   .project-card .shot.gif img{ object-position: center; }
+  .project-card .shot picture{ display: contents; }
 
   /* Featured (full-width) project */
   .project-card.featured{
@@ -944,7 +945,7 @@ many-to-many merge  log gate        NOTE only  3
 
       <div class="project-card fs">
         <a class="shot gif" href="https://ticket-system-azure-omega.vercel.app" target="_blank" rel="noopener">
-          <img src="assets/ticket-system.gif" alt="Animated demo of the Ticket Management System: signing in, filtering the queue, working a ticket, and reviewing its audit history" loading="lazy" width="880" height="620">
+          <picture><source srcset="assets/ticket-system.webp" type="image/webp"><img src="assets/ticket-system.gif" alt="Animated demo of the Ticket Management System: signing in, filtering the queue, working a ticket, and reviewing its audit history" loading="lazy" width="880" height="620"></picture>
         </a>
         <h3>Ticket Management System</h3>
         <div class="card-links">
