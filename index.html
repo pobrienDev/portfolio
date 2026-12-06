@@ -842,6 +842,15 @@ Terminating:
           <li>Runs daily in GitHub Actions with no stored secrets: OIDC federation gets the Graph token, so the monitor never creates the problem it detects. 90+ tests with Graph and GitHub mocked.</li>
           <li>One issue per credential for its whole life, updated only when severity changes and closed with a comment when it&rsquo;s rotated. A replaced secret is labelled cleanup instead of alerted, and apps with no owners are reported as their own finding. An Azure Functions variant is also in the repo: the same scan on a managed identity, writing to keyless storage.</li>
         </ul>
+        <p class="fix-note"><span class="fix-label">Recent fix</span>The scan summary printed &ldquo;1 SAML service principals&rdquo;, as the run below shows, because the console headline and the Markdown report each built that line themselves. It is now built in one place, with a singular noun for a count of one and a test for it. <a href="https://github.com/pobrienDev/entra-credential-monitor/pull/14" target="_blank" rel="noopener">See the PR &#8599;</a></p>
+        <figure class="terminal">
+          <figcaption><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>scan step<span class="t-note">scheduled run, 3 Dec 2026; sandbox tenant, seeded apps</span></figcaption>
+          <pre tabindex="0" role="region" aria-label="Scan step, scheduled run of 3 Dec 2026"><span class="t-p">$</span> <span class="t-c">credmon scan --config config.yaml --out report/</span>
+<span class="t-o">Scanned 14 applications and 1 SAML service principals · 12 credentials</span>
+<span class="t-o">expired=1  notice=1  cleanup=3  ok=7  unowned=8</span>
+Wrote report/summary.md, report/credentials.csv, report/credentials.json
+<span class="t-err">credmon: credentials at or above fail_on=critical</span></pre>
+        </figure>
       </div>
 
       <div class="project-card wide">
