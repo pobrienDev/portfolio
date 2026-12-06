@@ -170,6 +170,7 @@
       }
     });
     var systems = mnodes.filter(function(n){ return n.kind === 'track'; });
+    var mlabels = mnodes.filter(function(n){ return !!n.el; }); var pairDir = {};
     var focusKey = null, rotT = 0, turning = false, zoomS = 1, shiftY = 0;
     var mw = 0, mh = 0, rotY = 0, rot0 = 0, sway = 0, rotX = 0.52, velY = 0.12, hot = null, drag = null, dragged = false, visible = false;
     function activate(n){
@@ -252,6 +253,7 @@
         });
         stage.style.height = narrow ? (top + 8) + 'px' : '';
         mw = stage.clientWidth; mh = stage.clientHeight;
+        for(var li = 0; li < mlabels.length; li++){ mlabels[li].el._dw = 0; mlabels[li].el._dh = 0; }
         var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
         cv.width = Math.round(mw * dpr); cv.height = Math.round(mh * dpr);
         c2.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -359,13 +361,65 @@
               c2.lineWidth = 1; c2.beginPath(); c2.moveTo(n.sx, n.sy); c2.lineTo(lx - 2, ly + lh / 2); c2.stroke();
             }
             if(el._on !== !!on){ el._on = !!on; el.classList.toggle('is-hot', !!on); }
-          } else if(n.el){
-            var left = n.sx < mw / 2;
-            n.el.style.transform = 'translate(' + n.sx.toFixed(1) + 'px,' + n.sy.toFixed(1) + 'px) translate(' +
-              (n.kind === 'track' ? '-50%,-190%' : (left ? 'calc(-100% - 12px)' : '12px') + ',-50%') + ')';
-            n.el.style.opacity = (on ? 1 : clamp(n.a * 1.25 - 0.1, 0.22, 1)).toFixed(2);
+          }
+        }
+        if(!compact){
+          // Names that would land on top of each other are moved apart, up and down, and a short
+          // line ties a moved name back to its dot. Group names stay put; project names give way.
+          var L = mlabels, a, b, A, B, it, flip = false;
+          for(i = 0; i < L.length; i++){
+            n = L[i]; var el2 = n.el, w2 = el2._dw || (el2._dw = el2.offsetWidth), h2 = el2._dh || (el2._dh = el2.offsetHeight);
+            n.bw = w2; n.bh = h2; n.ty = 0;
+            // a name sits on the outer side of its dot, unless it would run off the edge of the map
+            var sd = n.sx < mw / 2, hy = n.eg ? 10 : 0;
+            if(!sd && n.sx + 12 + w2 > mw - 2 - hy){ sd = true; n.eg = 1; }
+            else if(sd && n.sx - 12 - w2 < 2 + hy){ sd = false; n.eg = 1; }
+            else { n.eg = 0; }
+            if(n.sd !== sd){ n.sd = sd; flip = true; }   // a name has just jumped to the other side of its dot
+            n.bx = n.kind === 'track' ? n.sx - w2 / 2 : sd ? n.sx - 12 - w2 : n.sx + 12;
+            n.by = n.kind === 'track' ? n.sy - 1.9 * h2 : n.sy - h2 / 2;
+          }
+          for(it = 0; it < 8; it++){
+            var moved = false;
+            for(a = 0; a < L.length; a++){
+              for(b = a + 1; b < L.length; b++){
+                A = L[a]; B = L[b];
+                if(A.kind === 'track' && B.kind === 'track'){ continue; }
+                // sideways gap between the two; they start to part 30px before they would touch
+                var gx = Math.max(A.bx - (B.bx + B.bw), B.bx - (A.bx + A.bw));
+                var pk = a * 64 + b;
+                if(gx >= 30){ pairDir[pk] = 0; continue; }
+                var ay = A.by + A.ty, by = B.by + B.ty;
+                // which of the two goes up is decided once and kept while they are close, so two
+                // names never trade places by passing through each other
+                var dir = pairDir[pk] || (ay + A.bh / 2 <= by + B.bh / 2 ? -1 : 1);
+                var ov = dir < 0 ? ay + A.bh + 3 - by : by + B.bh + 3 - ay;
+                if(ov <= 0){ continue; }
+                if(ov > A.bh + B.bh + 10 && !A.ty && !B.ty){ pairDir[pk] = 0; continue; }   // clear of each other the other way round: let go
+                pairDir[pk] = dir;
+                ov *= Math.min(1, (30 - gx) / 24);
+                if(A.kind === 'track'){ B.ty -= dir * ov; }
+                else if(B.kind === 'track'){ A.ty += dir * ov; }
+                else { A.ty += dir * ov / 2; B.ty -= dir * ov / 2; }
+                moved = true;
+              }
+            }
+            if(!moved){ break; }
+          }
+          var ezl = flip ? 1 : Math.min(1, dt * 12);
+          for(i = 0; i < L.length; i++){
+            n = L[i]; var on2 = hot && onBranch(n);
+            n.oy = (n.oy || 0) + (n.ty - (n.oy || 0)) * ezl;
+            var yy = clamp(n.by + n.oy, 2, Math.max(2, mh - n.bh - 2));
+            if(n.kind === 'project' && Math.abs(yy - n.by) > 4){
+              c2.strokeStyle = 'rgba(' + n.col[0] + ',' + n.col[1] + ',' + n.col[2] + ',' + ((on2 ? 0.9 : 0.4) * n.a).toFixed(3) + ')';
+              c2.lineWidth = 1; c2.beginPath(); c2.moveTo(n.sx, n.sy);
+              c2.lineTo(n.sd ? n.bx + n.bw : n.bx, yy + n.bh / 2); c2.stroke();
+            }
+            n.el.style.transform = 'translate(' + n.bx.toFixed(1) + 'px,' + yy.toFixed(1) + 'px)';
+            n.el.style.opacity = (on2 ? 1 : clamp(n.a * 1.25 - 0.1, 0.22, 1)).toFixed(2);
             n.el.style.zIndex = String(1000 - Math.round(n.z));
-            if(n.el._on !== !!on){ n.el._on = !!on; n.el.classList.toggle('is-hot', !!on); }
+            if(n.el._on !== !!on2){ n.el._on = !!on2; n.el.classList.toggle('is-hot', !!on2); }
           }
         }
         var want = compact ? null : (hot && hot.kind === 'project' && !drag ? hot : null);
