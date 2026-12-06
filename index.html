@@ -720,6 +720,7 @@
           <li>Every change is a pull request with a redacted plan and a Python guardrail check that fails closed: no policy without the break-glass exclusion, new policies start report-only, no all-users-all-apps block, no deletes without an explicit flag. 40+ guardrail tests.</li>
           <li>Apply waits for a required reviewer, and the write identity&rsquo;s federated credential trusts only that approval gate, so a job that skips it cannot get a token. A daily drift job opens one issue when someone edits a policy in the portal and closes it when the code matches again.</li>
         </ul>
+        <p class="fix-note"><span class="fix-label">Recent fix</span>The guardrail check could never fail a pull request: its output was piped through <code>tee</code>, and without <code>pipefail</code> the step took <code>tee</code>&rsquo;s exit code. The exit code is now captured explicitly, and a throwaway PR with a policy missing its break-glass exclusion proved the check goes red. <a href="https://github.com/pobrienDev/entra-conditional-access/pull/12" target="_blank" rel="noopener">See the PR &#8599;</a></p>
         <figure class="terminal">
           <figcaption><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>plan on PR &mdash; guardrail verdict<span class="t-note">CI output from a failure test; IDs redacted, diff condensed</span></figcaption>
           <pre tabindex="0" role="region" aria-label="Plan on PR — guardrail verdict"><span class="t-p">$</span> <span class="t-c">terraform show -json tfplan &gt; plan.json</span>
@@ -866,6 +867,7 @@ Wrote report/summary.md, report/credentials.csv, report/credentials.json
           <li>Published a read-only CLI to PyPI (<span class="mono">pip install entra-stale-accounts</span>) flagging inactive Entra ID accounts past a configurable threshold, including never-signed-in accounts.</li>
           <li>Generalized from production account-lifecycle automation into a standalone package with a mocked test suite, CI via GitHub Actions, and honors Graph&rsquo;s Retry-After on throttling.</li>
         </ul>
+        <p class="fix-note"><span class="fix-label">Recent fix</span>A display name starting with <code>=</code> or <code>+</code> would run as a formula when the CSV report was opened in Excel. Names are user-controlled, so exported values that start with a formula character are now prefixed to be read as text. <a href="https://github.com/pobrienDev/entra-stale-accounts/releases/tag/v0.2.1" target="_blank" rel="noopener">See the release &#8599;</a></p>
         <figure class="terminal">
           <figcaption><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>entra-stale-accounts<span class="t-note">sample run, placeholder data</span></figcaption>
           <pre tabindex="0" role="region" aria-label="entra-stale-accounts"><span class="t-p">$</span> <span class="t-c">pip install entra-stale-accounts</span>
@@ -919,6 +921,7 @@ sam@contoso.onmicrosoft.com    Stale Sam     true     2026-01-01    229
           <li>Three independent layers can stop a run: a log gate that blocks on errors, warnings, and the notes that usually mean wrong data; QA checks for duplicate keys, missing values, and orphan claims; and a reconciliation that recomputes all 24 KPI values in pandas from the raw files, following the written definitions and not the SAS code. The two sides agree to about 1e-12.</li>
           <li>Four bugs were planted in the SAS code one at a time and every one was caught, across all three layers; two of them left the SAS log clean. 210+ tests in CI, which also lints the SAS code. CI does not run SAS, so the SAS logic is verified by the reconciliation on each real run.</li>
         </ul>
+        <p class="fix-note"><span class="fix-label">Recent fix</span>The log gate found nothing in the first real SAS Studio log: every line there starts with a space, and the gate only recognised messages at the very start of a line, so it would have passed a log full of errors. It now reads real Studio logs, including the HTML download, with a real log as a test fixture. <a href="https://github.com/pobrienDev/synpuf-claims-pipeline/pull/8" target="_blank" rel="noopener">See the PR &#8599;</a></p>
         <figure class="terminal">
           <figcaption><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>planted bugs<span class="t-note">summary of docs/fault_tests.md, run of 5 Dec 2026</span></figcaption>
           <pre tabindex="0" role="region" aria-label="Planted bugs and what caught each"><span class="t-p">planted bug         caught by       SAS log    exit</span>
