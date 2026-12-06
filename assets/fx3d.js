@@ -137,7 +137,7 @@
         var P = [T[0] + cs * u[0] + sn * v[0], T[1] + cs * u[1] + sn * v[1], T[2] + cs * u[2] + sn * v[2]];
         var pn = add({ p: P, r: 5, col: tr.col, kind: 'project', card: card, parent: tn });
         // each project travels slowly round its own ring, the inner ones faster, as planets do
-        pn.orb = { T: T, u: u, v: v, rad: rad, th: th, w: 0.08 * Math.pow(74 / rad, 1.5) };
+        pn.orb = { T: T, u: u, v: v, rad: rad, th: th, w: 0.055 * Math.pow(74 / rad, 1.5) };
         medges.push([tn, pn]);
         rings.push({ c: T, u: u, v: v, r: rad, col: tr.col, node: pn });
         var h = card.querySelector('h3');
@@ -251,7 +251,22 @@
           // a band per system: tall enough for its names, and the system scaled to sit inside it
           var bh = Math.max((s.count + 1) * ROW + 8, 112);
           s.bTop = top; s.bH = bh; s.cy = top + bh / 2;
-          s.ks = Math.min(0.6, (SX - 10) / s.outer, (bh / 2 - 8) / (s.outer * 0.72));
+          // how far the system can reach sideways and up or down at any turn, measured along its rings,
+          // so a steeply tilted system cannot spill out of its band into the one above or below
+          var ex = 1, ey = 1, cxr = Math.cos(rotX), sxr = Math.sin(rotX);
+          rings.forEach(function(rg){
+            if(rg.node.sys !== s){ return; }
+            for(var ai = 0; ai < 24; ai++){
+              var aa = ai / 24 * 6.2832, lc = Math.cos(aa) * rg.r, ls = Math.sin(aa) * rg.r;
+              var lx = lc * rg.u[0] + ls * rg.v[0], ly = lc * rg.u[1] + ls * rg.v[1], lz = lc * rg.u[2] + ls * rg.v[2];
+              for(var ri = 0; ri < 24; ri++){
+                var ra = ri / 24 * 6.2832, x3 = lx * Math.cos(ra) + lz * Math.sin(ra), z3 = -lx * Math.sin(ra) + lz * Math.cos(ra);
+                var y3 = ly * cxr - z3 * sxr, k3 = 520 / (520 + ly * sxr + z3 * cxr);
+                if(Math.abs(x3 * k3) > ex){ ex = Math.abs(x3 * k3); } if(Math.abs(y3 * k3) > ey){ ey = Math.abs(y3 * k3); }
+              }
+            }
+          });
+          s.ks = Math.min(0.6, (SX - 10) / (ex + 30), (bh / 2 - 6) / (ey + 30));    // + 30: moons and glow
           top += bh + 6;
         });
         stage.style.height = narrow ? (top + 8) + 'px' : '';
@@ -389,12 +404,24 @@
             n = L[i]; var el2 = n.el, w2 = el2._dw || (el2._dw = el2.offsetWidth), h2 = el2._dh || (el2._dh = el2.offsetHeight);
             n.bw = w2; n.bh = h2; n.ty = 0;
             // a name sits on the outer side of its dot, unless it would run off the edge of the map
-            var sd = n.sx < mw / 2, hy = n.eg ? 10 : 0;
+            // (the outer side is the one away from its group's star; close to the line it keeps the side it has)
+            var rel = n.sx - (n.sys ? n.sys.sx : mw / 2), sd = Math.abs(rel) < 16 && n.sd !== undefined ? n.sd : rel < 0, hy = n.eg ? 10 : 0;
             if(!sd && n.sx + 12 + w2 > mw - 2 - hy){ sd = true; n.eg = 1; }
             else if(sd && n.sx - 12 - w2 < 2 + hy){ sd = false; n.eg = 1; }
             else { n.eg = 0; }
-            if(n.sd !== sd){ n.sd = sd; flip = true; }   // a name has just jumped to the other side of its dot
             n.bx = clamp(n.kind === 'track' ? n.sx - w2 / 2 : sd ? n.sx - 12 - w2 : n.sx + 12, 2, Math.max(2, mw - w2 - 2));
+            if(n.sd !== sd){
+              // changing sides: the name slides across its dot when the way is clear, and jumps when another name is in it
+              var had = n.sd !== undefined && n.dx !== undefined; n.sd = sd; n.ex = 0;
+              if(had){
+                var x0 = Math.min(n.dx, n.bx), x1 = Math.max(n.dx, n.bx) + w2, clear = true;
+                for(a = 0; a < L.length; a++){
+                  A = L[a];
+                  if(A !== n && A.dx !== undefined && A.dx < x1 + 4 && A.dx + A.bw > x0 - 4 && A.dy < n.dy + h2 + 3 && A.dy + A.bh > n.dy - 3){ clear = false; break; }
+                }
+                if(clear){ n.ex = n.dx - n.bx; }
+              }
+            }
             n.by = n.kind === 'track' ? n.sy - 1.9 * h2 : n.sy - h2 / 2;
           }
           // Group names keep their place. Project names are then set down one at a time, top to bottom:
@@ -429,13 +456,15 @@
           for(i = 0; i < L.length; i++){
             n = L[i]; var on2 = hot && onBranch(n);
             n.oy = (n.oy || 0) + (n.ty - (n.oy || 0)) * ezl;
+            n.ex = Math.abs(n.ex || 0) < 0.5 ? 0 : n.ex * (1 - Math.min(1, dt * 9));
             var yy = clamp(n.by + n.oy, 2, Math.max(2, mh - n.bh - 2));
             if(n.kind === 'project' && Math.abs(yy - n.by) > 4){
               c2.strokeStyle = 'rgba(' + n.col[0] + ',' + n.col[1] + ',' + n.col[2] + ',' + ((on2 ? 0.9 : 0.4) * n.a).toFixed(3) + ')';
               c2.lineWidth = 1; c2.beginPath(); c2.moveTo(n.sx, n.sy);
-              c2.lineTo(n.sd ? n.bx + n.bw : n.bx, yy + n.bh / 2); c2.stroke();
+              c2.lineTo(n.sd ? n.bx + n.ex + n.bw : n.bx + n.ex, yy + n.bh / 2); c2.stroke();
             }
-            n.el.style.transform = 'translate(' + n.bx.toFixed(1) + 'px,' + yy.toFixed(1) + 'px)';
+            n.dx = n.bx + n.ex; n.dy = yy;
+            n.el.style.transform = 'translate(' + n.dx.toFixed(1) + 'px,' + yy.toFixed(1) + 'px)';
             n.el.style.opacity = (on2 ? 1 : clamp(n.a * 1.25 - 0.1, 0.22, 1)).toFixed(2);
             n.el.style.zIndex = String(1000 - Math.round(n.z));
             if(n.el._on !== !!on2){ n.el._on = !!on2; n.el.classList.toggle('is-hot', !!on2); }
