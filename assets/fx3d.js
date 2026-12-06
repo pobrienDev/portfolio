@@ -136,6 +136,8 @@
         var cs = Math.cos(th) * rad, sn = Math.sin(th) * rad;
         var P = [T[0] + cs * u[0] + sn * v[0], T[1] + cs * u[1] + sn * v[1], T[2] + cs * u[2] + sn * v[2]];
         var pn = add({ p: P, r: 5, col: tr.col, kind: 'project', card: card, parent: tn });
+        // each project travels slowly round its own ring, the inner ones faster, as planets do
+        pn.orb = { T: T, u: u, v: v, rad: rad, th: th, w: 0.055 * Math.pow(74 / rad, 1.5) };
         medges.push([tn, pn]);
         rings.push({ c: T, u: u, v: v, r: rad, col: tr.col, node: pn });
         var h = card.querySelector('h3');
@@ -154,6 +156,7 @@
           var tip = add({ p: [P[0] + mr * (Math.cos(ta) * u[0] + Math.sin(ta) * nrm[0]),
                               P[1] + mr * (Math.cos(ta) * u[1] + Math.sin(ta) * nrm[1]),
                               P[2] + mr * (Math.cos(ta) * u[2] + Math.sin(ta) * nrm[2])], r: 1.8, col: tr.col, kind: 'tip', parent: pn });
+          tip.off = [tip.p[0] - P[0], tip.p[1] - P[1], tip.p[2] - P[2]];      // a moon keeps its place beside its planet
           medges.push([pn, tip]);
         }
       });
@@ -170,8 +173,8 @@
       }
     });
     var systems = mnodes.filter(function(n){ return n.kind === 'track'; });
-    var mlabels = mnodes.filter(function(n){ return !!n.el; }); var pairDir = {};
-    var focusKey = null, rotT = 0, turning = false, zoomS = 1, shiftY = 0;
+    var mlabels = mnodes.filter(function(n){ return !!n.el; });
+    var orbT = 0, focusKey = null, rotT = 0, turning = false, zoomS = 1, shiftY = 0, shiftX = 0;
     var mw = 0, mh = 0, rotY = 0, rot0 = 0, sway = 0, rotX = 0.52, velY = 0.12, hot = null, drag = null, dragged = false, visible = false;
     function activate(n){
       if(mini){
@@ -248,7 +251,22 @@
           // a band per system: tall enough for its names, and the system scaled to sit inside it
           var bh = Math.max((s.count + 1) * ROW + 8, 112);
           s.bTop = top; s.bH = bh; s.cy = top + bh / 2;
-          s.ks = Math.min(0.6, (SX - 10) / s.outer, (bh / 2 - 8) / (s.outer * 0.72));
+          // how far the system can reach sideways and up or down at any turn, measured along its rings,
+          // so a steeply tilted system cannot spill out of its band into the one above or below
+          var ex = 1, ey = 1, cxr = Math.cos(rotX), sxr = Math.sin(rotX);
+          rings.forEach(function(rg){
+            if(rg.node.sys !== s){ return; }
+            for(var ai = 0; ai < 24; ai++){
+              var aa = ai / 24 * 6.2832, lc = Math.cos(aa) * rg.r, ls = Math.sin(aa) * rg.r;
+              var lx = lc * rg.u[0] + ls * rg.v[0], ly = lc * rg.u[1] + ls * rg.v[1], lz = lc * rg.u[2] + ls * rg.v[2];
+              for(var ri = 0; ri < 24; ri++){
+                var ra = ri / 24 * 6.2832, x3 = lx * Math.cos(ra) + lz * Math.sin(ra), z3 = -lx * Math.sin(ra) + lz * Math.cos(ra);
+                var y3 = ly * cxr - z3 * sxr, k3 = 520 / (520 + ly * sxr + z3 * cxr);
+                if(Math.abs(x3 * k3) > ex){ ex = Math.abs(x3 * k3); } if(Math.abs(y3 * k3) > ey){ ey = Math.abs(y3 * k3); }
+              }
+            }
+          });
+          s.ks = Math.min(0.6, (SX - 10) / (ex + 30), (bh / 2 - 6) / (ey + 30));    // + 30: moons and glow
           top += bh + 6;
         });
         stage.style.height = narrow ? (top + 8) + 'px' : '';
@@ -273,28 +291,43 @@
           if(Math.abs(rotT - rot0) < 0.002){ rot0 = rotT; turning = false; }
         }
         rotY = rot0 + Math.sin(sway) * (compact ? 0.55 : focusKey ? 0.16 : 0.38);
+        if(!drag && !hot){ orbT += dt; }                 // the orbits wait while a project is pointed at or the map is dragged
+        for(var oi = 0; oi < mnodes.length; oi++){
+          var on_ = mnodes[oi], ob = on_.orb;
+          if(ob){
+            var oa = ob.th + orbT * ob.w, oc = Math.cos(oa) * ob.rad, os = Math.sin(oa) * ob.rad;
+            on_.lp[0] = oc * ob.u[0] + os * ob.v[0]; on_.lp[1] = oc * ob.u[1] + os * ob.v[1]; on_.lp[2] = oc * ob.u[2] + os * ob.v[2];
+            on_.p[0] = ob.T[0] + on_.lp[0]; on_.p[1] = ob.T[1] + on_.lp[1]; on_.p[2] = ob.T[2] + on_.lp[2];
+          } else if(on_.off){
+            var pp = on_.parent;
+            for(var ok = 0; ok < 3; ok++){ on_.p[ok] = pp.p[ok] + on_.off[ok]; on_.lp[ok] = pp.lp[ok] + on_.off[ok]; }
+          }
+        }
         var cy = Math.cos(rotY), sy = Math.sin(rotY), cx = Math.cos(rotX), sx = Math.sin(rotX);
         // zoomS / shiftY keep the whole structure inside the stage, top to bottom, at any rotation:
         // they are eased toward what the last frame's measured height asked for.
-        var fit = Math.min(mw / 860, mh / 700) * zoomS, cam = 900, i, n, e, ox = mw / 2, oy = mh / 2 + shiftY;
-        var yLo = 1e9, yHi = -1e9;
+        var fit = Math.min(mw / 860, mh / 700) * zoomS, cam = 900, i, n, e, ox = mw / 2 + shiftX, oy = mh / 2 + shiftY;
+        var yLo = 1e9, yHi = -1e9, xLo = 1e9, xHi = -1e9;
         for(i = 0; i < mnodes.length; i++){
           n = mnodes[i];
           var x = n.p[0] * cy + n.p[2] * sy, z = -n.p[0] * sy + n.p[2] * cy;
           var y = n.p[1] * cx - z * sx; z = n.p[1] * sx + z * cx;
           var k = cam / (cam + z) * fit;
           n.sx = ox + x * k; n.sy = oy + y * k; n.k = k; n.z = z;
-          if(n.kind !== 'tip'){ var yr = y * k / zoomS; if(yr < yLo){ yLo = yr; } if(yr > yHi){ yHi = yr; } }
+          if(n.kind !== 'tip'){ var yr = y * k / zoomS; if(yr < yLo){ yLo = yr; } if(yr > yHi){ yHi = yr; }
+            var xr = x * k / zoomS; if(xr < xLo){ xLo = xr; } if(xr > xHi){ xHi = xr; } }
           n.a = clamp(0.72 - z / 900, n.kind === 'track' ? 0.85 : n.kind === 'project' ? 0.6 : 0.4, 1);
           n.f += ((focusKey && n.tk && n.tk !== focusKey ? 0.25 : 1) - n.f) * Math.min(1, dt * 5);
           n.a *= n.f;   // gentle depth fade, so the far system is not washed out
         }
         if(!compact && yHi > yLo){
           var padT = 48, padB = 34;                       // group names sit above their star; dots need room below
-          var zt = Math.min(1, (mh - padT - padB) / (yHi - yLo));
+          var padX = 22;                                  // and no dot may leave the map sideways as its orbit carries it out
+          var zt = Math.min(1, (mh - padT - padB) / (yHi - yLo), (mw - 2 * padX) / (xHi - xLo));
+          var sxT = Math.max(-mw / 2 + padX - xLo * zt, Math.min(mw / 2 - padX - xHi * zt, 0));
           var st = (padT + (mh - padB)) / 2 - mh / 2 - (yLo + yHi) / 2 * zt;
           var ez = Math.min(1, dt * 4);
-          zoomS += (zt - zoomS) * ez; shiftY += (st - shiftY) * ez;
+          zoomS += (zt - zoomS) * ez; shiftY += (st - shiftY) * ez; shiftX += (sxT - shiftX) * ez;
         }
         function local3(s, lx, ly, lz){
           var x3 = lx * cy + lz * sy, z3 = -lx * sy + lz * cy;
@@ -366,57 +399,72 @@
         if(!compact){
           // Names that would land on top of each other are moved apart, up and down, and a short
           // line ties a moved name back to its dot. Group names stay put; project names give way.
-          var L = mlabels, a, b, A, B, it, flip = false;
+          var L = mlabels, a, b, A, B, flip = false;
           for(i = 0; i < L.length; i++){
             n = L[i]; var el2 = n.el, w2 = el2._dw || (el2._dw = el2.offsetWidth), h2 = el2._dh || (el2._dh = el2.offsetHeight);
             n.bw = w2; n.bh = h2; n.ty = 0;
             // a name sits on the outer side of its dot, unless it would run off the edge of the map
-            var sd = n.sx < mw / 2, hy = n.eg ? 10 : 0;
+            // (the outer side is the one away from its group's star; close to the line it keeps the side it has)
+            var rel = n.sx - (n.sys ? n.sys.sx : mw / 2), sd = Math.abs(rel) < 16 && n.sd !== undefined ? n.sd : rel < 0, hy = n.eg ? 10 : 0;
             if(!sd && n.sx + 12 + w2 > mw - 2 - hy){ sd = true; n.eg = 1; }
             else if(sd && n.sx - 12 - w2 < 2 + hy){ sd = false; n.eg = 1; }
             else { n.eg = 0; }
-            if(n.sd !== sd){ n.sd = sd; flip = true; }   // a name has just jumped to the other side of its dot
-            n.bx = n.kind === 'track' ? n.sx - w2 / 2 : sd ? n.sx - 12 - w2 : n.sx + 12;
-            n.by = n.kind === 'track' ? n.sy - 1.9 * h2 : n.sy - h2 / 2;
-          }
-          for(it = 0; it < 8; it++){
-            var moved = false;
-            for(a = 0; a < L.length; a++){
-              for(b = a + 1; b < L.length; b++){
-                A = L[a]; B = L[b];
-                if(A.kind === 'track' && B.kind === 'track'){ continue; }
-                // sideways gap between the two; they start to part 30px before they would touch
-                var gx = Math.max(A.bx - (B.bx + B.bw), B.bx - (A.bx + A.bw));
-                var pk = a * 64 + b;
-                if(gx >= 30){ pairDir[pk] = 0; continue; }
-                var ay = A.by + A.ty, by = B.by + B.ty;
-                // which of the two goes up is decided once and kept while they are close, so two
-                // names never trade places by passing through each other
-                var dir = pairDir[pk] || (ay + A.bh / 2 <= by + B.bh / 2 ? -1 : 1);
-                var ov = dir < 0 ? ay + A.bh + 3 - by : by + B.bh + 3 - ay;
-                if(ov <= 0){ continue; }
-                if(ov > A.bh + B.bh + 10 && !A.ty && !B.ty){ pairDir[pk] = 0; continue; }   // clear of each other the other way round: let go
-                pairDir[pk] = dir;
-                ov *= Math.min(1, (30 - gx) / 24);
-                if(A.kind === 'track'){ B.ty -= dir * ov; }
-                else if(B.kind === 'track'){ A.ty += dir * ov; }
-                else { A.ty += dir * ov / 2; B.ty -= dir * ov / 2; }
-                moved = true;
+            n.bx = clamp(n.kind === 'track' ? n.sx - w2 / 2 : sd ? n.sx - 12 - w2 : n.sx + 12, 2, Math.max(2, mw - w2 - 2));
+            if(n.sd !== sd){
+              // changing sides: the name slides across its dot when the way is clear, and jumps when another name is in it
+              var had = n.sd !== undefined && n.dx !== undefined; n.sd = sd; n.ex = 0;
+              if(had){
+                var x0 = Math.min(n.dx, n.bx), x1 = Math.max(n.dx, n.bx) + w2, clear = true;
+                for(a = 0; a < L.length; a++){
+                  A = L[a];
+                  if(A !== n && A.dx !== undefined && A.dx < x1 + 4 && A.dx + A.bw > x0 - 4 && A.dy < n.dy + h2 + 3 && A.dy + A.bh > n.dy - 3){ clear = false; break; }
+                }
+                if(clear){ n.ex = n.dx - n.bx; }
               }
             }
-            if(!moved){ break; }
+            n.by = n.kind === 'track' ? n.sy - 1.9 * h2 : n.sy - h2 / 2;
+          }
+          // Group names keep their place. Project names are then set down one at a time, top to bottom:
+          // each takes the free spot nearest its dot, just above or below whatever is already in the way,
+          // so no two names can share a spot. A name prefers the side it was on, so it does not hop about.
+          var placed = [], order = [];
+          for(i = 0; i < L.length; i++){ n = L[i]; if(n.kind === 'track'){ n.fy = n.by; placed.push(n); } else { order.push(n); } }
+          order.sort(function(p1, p2){ return p1.by - p2.by; });
+          for(i = 0; i < order.length; i++){
+            n = order[i];
+            var nb = clamp(n.by, 2, Math.max(2, mh - n.bh - 2)), blk = [], cands = [nb], best = null, bc = 1e9, c, ci;
+            for(a = 0; a < placed.length; a++){
+              A = placed[a]; A.gx = Math.max(n.bx - (A.bx + A.bw), A.bx - (n.bx + n.bw));
+              if(A.gx < 10){ blk.push(A); cands.push(A.fy - n.bh - 3, A.fy + A.bh + 3); }
+            }
+            for(ci = 0; ci < cands.length; ci++){
+              c = cands[ci]; if(c < 2 || c > mh - n.bh - 2){ continue; }
+              var free = true;
+              for(b = 0; b < blk.length; b++){ B = blk[b]; if(c + n.bh + 2.9 > B.fy && c < B.fy + B.bh + 2.9){ free = false; break; } }
+              if(!free){ continue; }
+              var cost = ci ? Math.abs(c - nb) : -1e6;          // its own spot beside the dot always wins when free
+              if(n.ps && (c - nb) * n.ps > 0){ cost -= 40; }
+              if(cost < bc){ bc = cost; best = c; }
+            }
+            n.fy = best === null ? nb : best; n.ty = n.fy - n.by; n.ps = Math.abs(n.fy - nb) < 1 ? 0 : n.fy > nb ? 1 : -1;
+            // if getting there would mean sliding across a name it sits beside, it jumps instead
+            var cur = n.by + (n.oy || 0), lo = Math.min(cur, n.fy), hi = Math.max(cur, n.fy) + n.bh;
+            for(b = 0; b < blk.length; b++){ B = blk[b]; if(B.gx < 0 && B.fy + B.bh > lo + 2 && B.fy < hi - 2){ flip = true; break; } }
+            placed.push(n);
           }
           var ezl = flip ? 1 : Math.min(1, dt * 12);
           for(i = 0; i < L.length; i++){
             n = L[i]; var on2 = hot && onBranch(n);
             n.oy = (n.oy || 0) + (n.ty - (n.oy || 0)) * ezl;
+            n.ex = Math.abs(n.ex || 0) < 0.5 ? 0 : n.ex * (1 - Math.min(1, dt * 9));
             var yy = clamp(n.by + n.oy, 2, Math.max(2, mh - n.bh - 2));
             if(n.kind === 'project' && Math.abs(yy - n.by) > 4){
               c2.strokeStyle = 'rgba(' + n.col[0] + ',' + n.col[1] + ',' + n.col[2] + ',' + ((on2 ? 0.9 : 0.4) * n.a).toFixed(3) + ')';
               c2.lineWidth = 1; c2.beginPath(); c2.moveTo(n.sx, n.sy);
-              c2.lineTo(n.sd ? n.bx + n.bw : n.bx, yy + n.bh / 2); c2.stroke();
+              c2.lineTo(n.sd ? n.bx + n.ex + n.bw : n.bx + n.ex, yy + n.bh / 2); c2.stroke();
             }
-            n.el.style.transform = 'translate(' + n.bx.toFixed(1) + 'px,' + yy.toFixed(1) + 'px)';
+            n.dx = n.bx + n.ex; n.dy = yy;
+            n.el.style.transform = 'translate(' + n.dx.toFixed(1) + 'px,' + yy.toFixed(1) + 'px)';
             n.el.style.opacity = (on2 ? 1 : clamp(n.a * 1.25 - 0.1, 0.22, 1)).toFixed(2);
             n.el.style.zIndex = String(1000 - Math.round(n.z));
             if(n.el._on !== !!on2){ n.el._on = !!on2; n.el.classList.toggle('is-hot', !!on2); }
