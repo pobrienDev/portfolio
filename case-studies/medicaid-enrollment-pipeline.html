@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Case study: Medicaid Enrollment Pipeline — Patrick O'Brien</title>
-<meta name="description" content="A scheduled pipeline that loads public Medicaid and CHIP enrollment data into PostgreSQL: why a rerun changes nothing, and what the real dataset did to the plan.">
+<meta name="description" content="A scheduled pipeline that loads public Medicaid and CHIP enrollment data into PostgreSQL: why a rerun changes no figures, and what the real dataset did to the plan.">
 <link rel="canonical" href="https://pobriendev.github.io/portfolio/case-studies/medicaid-enrollment-pipeline.html">
 <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
@@ -12,7 +12,7 @@
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://pobriendev.github.io/portfolio/case-studies/medicaid-enrollment-pipeline.html">
 <meta property="og:title" content="Case study: Medicaid Enrollment Pipeline">
-<meta property="og:description" content="A scheduled pipeline that loads public Medicaid and CHIP enrollment data into PostgreSQL, built so a rerun changes nothing.">
+<meta property="og:description" content="A scheduled pipeline that loads public Medicaid and CHIP enrollment data into PostgreSQL, built so a rerun changes no figures.">
 <meta property="og:image" content="https://pobriendev.github.io/portfolio/assets/og-card-2026-12-23.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -45,14 +45,14 @@
 <main class="wrap" id="main">
 <article>
   <p class="eyebrow">Case study &middot; Data pipeline</p>
-  <h1>A Medicaid enrollment pipeline that can run twice and change nothing</h1>
+  <h1>A Medicaid enrollment pipeline that can run twice without changing a figure</h1>
   <p class="lede">Most of this site is identity automation or web apps. This is one of two data pipelines: a small one, built end to end on real public health data. Every week it pulls state Medicaid and CHIP enrollment from a CMS API, validates it, and upserts it into PostgreSQL, and it is built so that a rerun, a bad batch, or a crash halfway through cannot leave the table wrong.</p>
   <div class="stack-tags">
     <span>Python</span><span>pandas</span><span>PostgreSQL</span><span>SQLAlchemy</span><span>pytest</span><span>GitHub Actions</span>
   </div>
   <ul class="facts">
-    <li><b>11,220</b><span>source rows extracted on each run</span></li>
-    <li><b>5,661</b><span>rows loaded: one per state and month</span></li>
+    <li><b>11,322</b><span>source rows in the 21 December 2026 run</span></li>
+    <li><b>5,712</b><span>rows loaded from them: one per state and month</span></li>
     <li><b>49</b><span>tests, 98% coverage, real Postgres in CI</span></li>
     <li><b>0</b><span>rows added by running it again</span></li>
   </ul>
@@ -77,12 +77,12 @@
 
   <h2>What a run looks like</h2>
   <figure class="terminal">
-    <figcaption><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>scheduled run<span class="t-note">GitHub Actions, 10 Nov 2026; log condensed</span></figcaption>
+    <figcaption><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>scheduled run<span class="t-note">GitHub Actions, 21 Dec 2026; log condensed</span></figcaption>
     <pre tabindex="0" role="region" aria-label="Scheduled run"><span class="t-p">$</span> <span class="t-c">python -m pipeline.run</span>
-18:53:40 INFO  pipeline: run 1 started (source_type=api)
-18:53:44 INFO  pipeline.extract: fetched 220 rows (offset=11000)
-18:53:44 INFO  pipeline.extract: saved raw copy: data/enrollment_raw_20261110T185344Z.csv (11220 rows)
-<span class="t-o">18:53:45 INFO  pipeline: extracted 11220 rows, loaded 5661</span></pre>
+20:13:34 INFO  pipeline: run 7 started (source_type=api)
+20:13:38 INFO  pipeline.extract: fetched 322 rows (offset=11000)
+20:13:38 INFO  pipeline.extract: saved raw copy: data/enrollment_raw_20261221T201338Z.csv (11322 rows)
+<span class="t-o">20:13:41 INFO  pipeline: extracted 11322 rows, loaded 5712</span></pre>
   </figure>
   <p>Three consecutive runs against a local database, two through the API and one through the CSV fallback, each recorded in the audit table. The enrollment table held 5,661 rows after the first and after the third.</p>
   <figure class="terminal">
@@ -108,7 +108,7 @@
     <li>One command extracts, validates and loads the full history: 51 jurisdictions, September 2013 to July 2026 as of the October 2026 release, in a few seconds.</li>
     <li>Rerunning is safe by construction, and shown rather than claimed: three consecutive runs through two different source paths left the same 5,661 rows.</li>
     <li>49 tests at 98% coverage. The unit tests need no network or database; the integration tests run the load and the whole orchestrator against a real PostgreSQL 16 service on every push.</li>
-    <li>A weekly scheduled workflow loads into a hosted Postgres, with a concurrency guard so two loads cannot overlap. Its first run loaded 5,661 rows and recorded itself as run 1.</li>
+    <li>A weekly scheduled workflow loads into a hosted Postgres, with a concurrency guard so two loads cannot overlap. Its first run, started by hand, loaded 5,661 rows and recorded itself as run 1; the weekly runs have loaded on schedule since.</li>
   </ul>
 
   <h2>What I would do differently next</h2>

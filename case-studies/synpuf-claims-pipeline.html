@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Case study: SynPUF Claims Pipeline — Patrick O'Brien</title>
-<meta name="description" content="A SAS and Python pipeline for public synthetic Medicare claims: why every figure is computed twice, and what four planted bugs showed about a clean SAS log.">
+<meta name="description" content="A SAS and Python pipeline for public synthetic Medicare claims: why the key figures are computed twice, and what four planted bugs showed about a clean SAS log.">
 <link rel="canonical" href="https://pobriendev.github.io/portfolio/case-studies/synpuf-claims-pipeline.html">
 <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
@@ -12,7 +12,7 @@
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://pobriendev.github.io/portfolio/case-studies/synpuf-claims-pipeline.html">
 <meta property="og:title" content="Case study: SynPUF Claims Pipeline">
-<meta property="og:description" content="A SAS and Python pipeline for synthetic Medicare claims where pandas recomputes every figure SAS reports.">
+<meta property="og:description" content="A SAS and Python pipeline for synthetic Medicare claims where pandas recomputes the key figures SAS reports.">
 <meta property="og:image" content="https://pobriendev.github.io/portfolio/assets/og-card-2026-12-23.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -46,7 +46,7 @@
 <main class="wrap" id="main">
 <article>
   <p class="eyebrow">Case study &middot; Data pipeline</p>
-  <h1>A SAS claims pipeline where a second program checks every number</h1>
+  <h1>A SAS claims pipeline where a second program checks the key numbers</h1>
   <p class="lede">SAS builds analysis tables and a report from synthetic Medicare claims. Then pandas, written from the same definitions but not from the SAS code, recomputes the key figures from the raw files, and the run stops if the two disagree. The point of the project is one question: how do you know a SAS job that finished without errors produced the right numbers?</p>
   <div class="stack-tags">
     <span>SAS</span><span>Python</span><span>pandas</span><span>saspy</span><span>pytest</span><span>GitHub Actions</span>
@@ -60,7 +60,7 @@
 
   <h2>The problem</h2>
   <p>A SAS log can be clean while the output is wrong. A misspelled variable name is a NOTE, not an ERROR: the step finishes and a column quietly becomes missing. A merge with repeated keys on both sides is also only a NOTE. A duplicated row, or a date window that is off by one day, leaves nothing in the log at all.</p>
-  <p>The data here is the CMS DE-SynPUF, a public, synthetic sample of Medicare claims with no PHI. CMS says it has very limited inferential value, so this is an engineering project and not a statistical one: the numbers show that the pipeline is right, not anything about Medicare. One command, <code>python -m pipeline run</code>, takes five raw CMS files to analysis tables, QA results, a reconciliation and an Excel and PDF report in about a minute.</p>
+  <p>The data here is the CMS DE-SynPUF, a public, synthetic sample of Medicare claims with no PHI. CMS says it has very limited inferential value, so this is an engineering project and not a statistical one: the numbers show that the pipeline is right, not anything about Medicare. One command, <code>python -m pipeline run</code>, takes five raw CMS files to analysis tables, QA results, a reconciliation and an Excel and PDF report, in about a minute once the data is uploaded.</p>
 
   <h2>Three layers that can stop a run</h2>
   <p>Python drives SAS through saspy, one step at a time. Each layer catches a kind of mistake the others cannot, and each has its own exit code so a failed run says which one fired.</p>
