@@ -422,6 +422,7 @@
     justify-content: center;
   }
   .project-card.featured .shot img{ height: auto; object-fit: contain; }
+  .project-card.featured .shot.shot-light{ background: var(--surface-2); }
   .project-card.featured .shot img + img{ border-top: 1px solid var(--border); }
   .project-card.featured .body{
     padding: 24px 26px;
@@ -958,6 +959,30 @@ many-to-many merge  log gate        NOTE only  3
             <li>Database check constraints reject impossible game states independent of application code; 287 backend and 67 frontend tests, plus Playwright end to end.</li>
           </ul>
           <p class="fix-note"><span class="fix-label">Recent fix</span>A Dockerfile layer-order bug reinstalled every dependency on each source edit. Reordering the layers cut rebuilds from about 31s to about 4s. <a href="https://github.com/pobrienDev/dartmetrics/pull/2" target="_blank" rel="noopener">See the PR &#8599;</a></p>
+        </div>
+      </div>
+
+      <div class="project-card featured fs" data-preview="A dashboard that shows when scheduled Python jobs succeed, fail, or never report. FastAPI and SQLite behind a React front end.">
+        <a class="shot gif shot-light" href="https://github.com/pobriendev/automation-run-monitor" target="_blank" rel="noopener">
+          <img src="assets/automation-run-monitor.gif" alt="Animated demo of Automation Run Monitor: the dashboard shows an overdue job, the job is run late from a terminal, and it turns healthy with a late report label" loading="lazy" width="960" height="624">
+          <img src="assets/automation-run-monitor-recovered.jpg" alt="Job page after the late run: the job is healthy again and its newest run is labeled Late report" loading="lazy" width="1200" height="707">
+        </a>
+        <div class="body">
+          <h3>Automation Run Monitor</h3>
+          <div class="card-links">
+            <a class="repo-link" href="https://github.com/pobriendev/automation-run-monitor" target="_blank" rel="noopener">github.com/pobriendev/automation-run-monitor</a>
+            <a class="demo-link" href="https://github.com/pobrienDev/automation-run-monitor/blob/main/docs/case-study.md" target="_blank" rel="noopener">Case study &#8599;</a>
+          </div>
+          <p class="tagline">Catches the scheduled job that never ran: the monitor knows when each job should report, so silence shows up as overdue.</p>
+          <div class="stack-tags">
+            <span>Python</span><span>FastAPI</span><span>SQLite</span><span>React</span><span>TypeScript</span><span>GitHub Actions</span>
+          </div>
+          <ul>
+            <li>Each job has a schedule and a grace period, and sends one report per run. The dashboard shows it as healthy, failed, overdue, or pending, with its run history and logs. It runs locally on synthetic demo data.</li>
+            <li>State is worked out from the clock on every read instead of being stored, so a job turns overdue on time without a background process.</li>
+            <li>Retries are safe: the same report sent twice is stored once, and a database constraint allows one report per scheduled run. 336 backend and 74 frontend tests run in CI.</li>
+          </ul>
+          <p class="fix-note"><span class="fix-label">Recent fix</span>A job cancelled partway through exited with an error but sent no report, so it showed as overdue instead of failed. It is now reported as failed, with a test that failed before the fix. <a href="https://github.com/pobrienDev/automation-run-monitor/pull/12" target="_blank" rel="noopener">See the PR &#8599;</a></p>
         </div>
       </div>
 
