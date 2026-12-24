@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Case study: Automation Run Monitor — Patrick O'Brien</title>
+<meta name="description" content="A dashboard that notices the scheduled job that never ran: state worked out from the clock, one report per scheduled slot, and retries that are safe to repeat.">
+<link rel="canonical" href="https://pobriendev.github.io/portfolio/case-studies/automation-run-monitor.html">
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
+<meta name="theme-color" content="#10141A">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://pobriendev.github.io/portfolio/case-studies/automation-run-monitor.html">
+<meta property="og:title" content="Case study: Automation Run Monitor">
+<meta property="og:description" content="A dashboard that notices the scheduled job that never ran, with state worked out from the clock and retries that are safe to repeat.">
+<meta property="og:image" content="https://pobriendev.github.io/portfolio/assets/og-card-2026-12-23.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap"></noscript>
+<link rel="stylesheet" href="case-study.css?v=2">
+<link rel="stylesheet" href="../assets/fx3d.css?v=28">
+<style>
+  /* full-stack track colour, matching this project's card and map system */
+  :root{ --accent: #5CC4CF; --accent-dim: #3E939C; --accent-soft: rgba(92,196,207,0.12); }
+  .screenshot{ margin: 22px 0 24px; }
+  .screenshot img{ display: block; width: 100%; height: auto; border: 1px solid var(--border); border-radius: 6px; }
+  .screenshot figcaption{ margin-top: 8px; font-size: 13px; color: var(--text-dim); }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-nav">
+  <div class="wrap">
+    <a class="name" href="../index.html">Patrick O'Brien</a>
+    <nav>
+      <a href="../index.html#projects">Projects</a>
+      <a href="../index.html#about">About</a>
+      <a href="../index.html#contact">Contact</a>
+      <a class="nav-resume" href="../assets/Patrick_OBrien_Resume.pdf" target="_blank" rel="noopener">Resume</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap" id="main">
+<article>
+  <p class="eyebrow">Case study &middot; Full-stack</p>
+  <h1>A dashboard that notices the scheduled job that never ran</h1>
+  <p class="lede">A job that fails leaves an error behind. A job that never starts leaves nothing. This monitor knows when each job should have reported, so silence shows up as overdue instead of going unnoticed.</p>
+  <div class="stack-tags">
+    <span>Python 3.12</span><span>FastAPI</span><span>Pydantic</span><span>SQLAlchemy &amp; Alembic</span><span>SQLite</span><span>React</span><span>TypeScript</span><span>pytest &amp; Vitest</span><span>GitHub Actions</span>
+  </div>
+  <ul class="facts">
+    <li><b>4</b><span>states: healthy, failed, overdue, pending</span></li>
+    <li><b>1</b><span>final report stored per job and scheduled slot</span></li>
+    <li><b>410</b><span>tests: 336 backend, 74 frontend</span></li>
+    <li><b>0</b><span>background processes needed to notice a missed run</span></li>
+  </ul>
+
+  <h2>The problem</h2>
+  <p>Scheduled jobs go wrong in two ways. Some fail loudly, with an error someone can read. Others go silent: the scheduler is off, the machine was asleep, or the process was killed before it could log anything. The second kind is worse, because nothing announces it.</p>
+  <p>Whoever looks after those jobs needs three answers quickly: which job needs attention, which scheduled time is affected, and what happened.</p>
+
+  <h2>How it works</h2>
+  <p>Each job is registered with a first scheduled time, an interval, and a grace period. A scheduler such as cron starts the job; the monitor never does. A small reporter wraps the job, runs it once, and sends one report. The API compares the reports with the schedule, and the dashboard shows the result.</p>
+  <p>For an hourly job that starts at 09:00, has five minutes of grace, and never reports:</p>
+  <table aria-label="State of an hourly job that never reports">
+    <thead><tr><th scope="col">Time</th><th scope="col">State</th><th scope="col">Why</th></tr></thead>
+    <tbody>
+      <tr><td>09:04</td><td>Pending</td><td>The 09:00 run still has a minute of grace</td></tr>
+      <tr><td>09:05</td><td>Overdue</td><td>The 09:00 deadline has arrived with no report</td></tr>
+      <tr><td>10:02</td><td>Overdue</td><td>The 10:00 run is still in its grace period, so the missed 09:00 run stays visible</td></tr>
+      <tr><td>10:05</td><td>Overdue</td><td>The 10:00 run has now missed its own deadline</td></tr>
+    </tbody>
+  </table>
+  <figure class="screenshot">
+    <img src="../assets/automation-run-monitor-recovered.jpg" alt="Job page for Synthetic reconcile: healthy again after running late, with its newest run labeled Late report in the run history" loading="lazy" width="1200" height="707">
+    <figcaption>A demo job after it was run late: healthy again, with the late report kept in its history.</figcaption>
+  </figure>
+
+  <h2>Decisions worth defending</h2>
+
+  <div class="decision"><p><b>State is calculated, never stored.</b> Every read takes the time once and works out each job&rsquo;s state from its schedule and reports. A stored state would need something running to change it, and that something could go silent too. This way a job becomes overdue on time, even if nobody has looked at it for hours.</p></div>
+
+  <div class="decision"><p><b>One report per slot, and it never changes.</b> History stays predictable: one scheduled time, one outcome. A database constraint enforces it, so if two runs report the same slot at the same moment, only one is stored.</p></div>
+
+  <div class="decision"><p><b>Retrying is always safe.</b> When a connection drops, the sender cannot tell whether its report arrived. The reporter sends the same report again, up to three times in all. The API recognises an identical report and returns the original instead of storing a second one. A different report under the same run ID is refused.</p></div>
+
+  <div class="decision"><p><b>The slot is fixed before the work starts.</b> A slow job that finishes after the next slot begins still reports against the slot it was run for.</p></div>
+
+  <div class="decision"><p><b>Reports leave out sensitive detail.</b> The example job names the line of a CSV that failed, but not its contents or the file&rsquo;s path. The traceback of an unexpected error is printed locally and not sent. Validation errors from the API leave out the rejected values.</p></div>
+
+  <div class="decision"><p><b>Color is never the only signal.</b> Every state has its name and its own icon. If a refresh fails, the last data stays on screen with a message saying so.</p></div>
+
+  <h2>What the one-report rule costs</h2>
+  <p>If a failed job is run again for the same slot, the new report is refused. The failure stays in the history, and the job shows as failed until the next slot reports or is missed. A job that is still running looks the same as one that has not started.</p>
+  <p>Supporting several attempts would need more rules, such as which attempt counts and when a silent job is presumed dead. For a first version, a history that cannot contradict itself was worth more.</p>
+
+  <h2>What went wrong</h2>
+  <ol>
+    <li><b>A test that failed about once in 1,500 page loads.</b> CI failed after a merge that only added a license, so the change was not the cause. Opening a run&rsquo;s logs should move keyboard focus to them, but the page did that a moment after the text appeared, and the test sometimes checked in between. Passing on a rerun would have proved little. With that step slowed down on purpose, the old code failed and the fix passed. <a href="https://github.com/pobrienDev/automation-run-monitor/pull/8" target="_blank" rel="noopener">See the PR</a>.</li>
+    <li><b>A cancelled job that never reported.</b> One kind of cancellation got past the reporter&rsquo;s error handling, so the job exited with an error but sent nothing and showed as overdue instead of failed. It is now reported as failed, with a test that failed before the fix. <a href="https://github.com/pobrienDev/automation-run-monitor/pull/12" target="_blank" rel="noopener">See the PR</a>.</li>
+  </ol>
+
+  <h2>Outcomes</h2>
+  <ul>
+    <li>A missed run shows as overdue as soon as its grace period ends, and stays visible through the next one.</li>
+    <li>336 backend tests, including the exact deadline and two identical reports sent at the same moment, and 74 frontend tests. CI runs them all on every pull request.</li>
+    <li>The demo seeds one job in each state, so the whole path from overdue to recovered can be tried in a few minutes.</li>
+  </ul>
+
+  <h2>Limitations</h2>
+  <ul>
+    <li>It runs locally, on synthetic data. Reads have no sign-in, so hosting it would need that and encrypted connections first.</li>
+    <li>There are no alerts yet. Someone has to check the dashboard, which makes alerts the first thing to add.</li>
+    <li>Schedules are fixed UTC intervals: no cron expressions, calendars, or local time zones.</li>
+  </ul>
+
+  <div class="links">
+    <a href="https://github.com/pobrienDev/automation-run-monitor" target="_blank" rel="noopener">Repository &#8599;</a>
+    <a href="https://github.com/pobrienDev/automation-run-monitor#demo-walkthrough" target="_blank" rel="noopener">Demo walkthrough &#8599;</a>
+    <a href="https://github.com/pobrienDev/automation-run-monitor/actions" target="_blank" rel="noopener">CI runs &#8599;</a>
+    <a href="ticket-system.html">Ticket system case study &rarr;</a>
+  </div>
+</article>
+</main>
+
+<footer>
+  <div class="wrap">
+    <a href="../index.html#projects">&larr; Back to projects</a> &nbsp;&middot;&nbsp; &copy; <span id="year"></span> Patrick O'Brien
+  </div>
+</footer>
+<script>document.getElementById('year').textContent = new Date().getFullYear();</script>
+<script src="../assets/fx3d.js?v=28"></script>
+</body>
+</html>
