@@ -12,6 +12,7 @@
   }
   *{ box-sizing: border-box; }
   html{ scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce){ html{ scroll-behavior: auto; } }
   body{
     margin: 0;
     background: var(--bg);
@@ -97,6 +98,8 @@
   th, td{ text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
   th{ font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-dim); font-weight: 600; }
   td:first-child{ font-family: 'IBM Plex Mono', monospace; font-size: 13px; white-space: nowrap; }
+  /* phones: let the first column and long code wrap, so a table never widens the page */
+  @media (max-width: 640px){ td:first-child{ white-space: normal; } th, td{ padding: 9px 6px; } article code{ overflow-wrap: anywhere; } }
 
   /* ---------- Terminal (same as the home page) ---------- */
   .terminal{ min-width: 0; max-width: 100%; margin: 18px 0 24px; background: #0B0E13; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
