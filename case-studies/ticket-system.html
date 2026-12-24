@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Case study: Ticket Management System — Patrick O'Brien</title>
-<meta name="description" content="A full-stack helpdesk ticketing app in React and FastAPI: JWT auth, owner-scoped access that answers 404 instead of 403, an audit row for every field change, SLA due dates by priority, 192 backend and 141 frontend tests, and a CI pipeline that deploys only from green main.">
+<meta name="description" content="A full-stack helpdesk ticketing app in React and FastAPI: JWT auth, owner-scoped access that answers 404 instead of 403, an audit row for every field change, SLA due dates by priority, 192 backend and 141 frontend tests, and an API that deploys only from green main.">
 <link rel="canonical" href="https://pobriendev.github.io/portfolio/case-studies/ticket-system.html">
 <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
@@ -13,7 +13,7 @@
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://pobriendev.github.io/portfolio/case-studies/ticket-system.html">
 <meta property="og:title" content="Case study: Ticket Management System">
-<meta property="og:description" content="A helpdesk ticketing app where every change is attributable: React and FastAPI, JWT auth, scoped access, an audit trail, SLA by priority, and 330+ tests behind a deploy that waits for green CI.">
+<meta property="og:description" content="A helpdesk ticketing app where every change is attributable: React and FastAPI, JWT auth, scoped access, an audit trail, SLA by priority, and 330+ tests, with an API deploy that waits for green CI.">
 <meta property="og:image" content="https://pobriendev.github.io/portfolio/assets/og-card-2026-12-23.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -50,14 +50,14 @@
 <article>
   <p class="eyebrow">Case study &middot; Full-stack</p>
   <h1>A helpdesk ticket system where every change has a name on it</h1>
-  <p class="lede">Help-desk work is a queue of small decisions: who owns this, how urgent is it, is it done. The tools I used day to day were good at storing tickets and bad at explaining them. I built a ticketing app whose API records who changed which field, from what, to what, and whose access rules never confirm that a ticket you cannot see exists. It is live, free-tier hosted, and deployed only from a main branch that has passed every check.</p>
+  <p class="lede">Help-desk work is a queue of small decisions: who owns this, how urgent is it, is it done. The tools I used day to day were good at storing tickets and bad at explaining them. I built a ticketing app whose API records who changed which field, from what, to what, and whose access rules never confirm that a ticket you cannot see exists. It is live on free-tier hosting, and the API is deployed only from a main commit that has passed every check.</p>
   <div class="stack-tags">
     <span>React (Vite)</span><span>FastAPI</span><span>SQLAlchemy &amp; Alembic</span><span>PostgreSQL</span><span>JWT</span><span>pytest &amp; Vitest</span><span>Docker</span><span>GitHub Actions</span>
   </div>
   <ul class="facts">
     <li><b>192</b><span>backend tests, 96% coverage; CI fails under 85%</span></li>
     <li><b>141</b><span>frontend tests with Vitest and Testing Library</span></li>
-    <li><b>18</b><span>API routes, every ticket read scoped to the caller</span></li>
+    <li><b>16</b><span>API routes, every ticket read scoped to the caller</span></li>
     <li><b>6</b><span>fields whose every change becomes an audit row</span></li>
   </ul>
 
@@ -106,7 +106,7 @@ TOTAL                                        96%
 <span class="t-hl">Required test coverage of 85% reached.</span> Total coverage: 96.17%
 <span class="t-hl">192 passed</span> in 72.41s</pre>
   </figure>
-  <p>Deployment is the last job and depends on the other three. It runs only for pushes to <code>main</code>, under a concurrency group so two merges cannot race, and it calls the host's deploy hook with the exact commit it just tested. The host's own auto-deploy is off, so there is exactly one way code reaches production: through a green pipeline.</p>
+  <p>Deployment is the last job and depends on the other three. It runs only for pushes to <code>main</code>, under a concurrency group so two merges cannot race, and it calls the host's deploy hook with the exact commit it just tested. The API host's own auto-deploy is off, so there is one way API code goes live: through a green pipeline. The front end is separate: Vercel publishes it on every push to <code>main</code>, without waiting for CI.</p>
 
   <h2>Three fixes worth telling</h2>
 
@@ -114,7 +114,7 @@ TOTAL                                        96%
   <p>The due date was computed once, at creation. Raise a ticket from priority 3 to priority 1 and it kept its three-day deadline instead of the four-hour one, which defeats the point of escalating. The fix recomputes the due date from the ticket's creation time using the new priority, so an escalation can make a ticket immediately overdue; that is the correct outcome, since the clock started when the ticket was opened. Four tests cover it: priority changes recompute, the change is visible to the next reader, editing other fields leaves the date alone, and re-sending the same priority leaves it alone. The pull request records that the tests were written first and three of them failed against the old code.</p>
 
   <h3>A free tier that sleeps</h3>
-  <p>The API runs on a free tier that spins down when idle, and a cold start can take half a minute. The first version of the front end showed that as an error. The fix made the client honest about it: a fifteen-second timeout on each request, up to eight retries ten seconds apart while the service wakes, a warm-up ping to the health endpoint the moment the page loads, and a message on the login page that says the server is waking and which attempt this is. Eleven tests pin the retry behaviour. The portfolio card says the same thing the app does: the first request can take a minute.</p>
+  <p>The API runs on a free tier that spins down when idle, and a cold start can take a minute or two. The first version of the front end showed that as an error. The fix made the client honest about it: a fifteen-second timeout on each request, up to eight retries ten seconds apart while the service wakes, a warm-up ping to the health endpoint the moment the page loads, and a message on the login page that says the server is waking and which attempt this is. Eleven tests pin the retry behaviour. The portfolio card says the same thing the app does: the first request can take a minute or two.</p>
 
   <h3>Sixteen audit items in one pull request</h3>
   <p>Two months after the first commit I audited the whole repository and fixed the sixteen clear-cut findings together. Some were correctness: the seed script accepted a blank admin password; the ticket update did not lock the row, so two concurrent edits could interleave; search did not escape SQL wildcards. Some were operational: the container now <code>exec</code>s the server so it runs as PID 1 and receives signals, the deploy hook passes the commit SHA, the enum is dropped on downgrade so the migration really is reversible, and development dependencies are split from runtime ones. The test count went from 176 to 192 in that change.</p>
@@ -124,7 +124,7 @@ TOTAL                                        96%
     <li>A ticket's full history, who changed what and when, is a single request, and the rule that produces it has one owner in the code.</li>
     <li>Access control that cannot be probed: outside your scope, every ticket ID looks the same.</li>
     <li>192 backend tests at 96% coverage and 141 frontend tests, run on every push and pull request, with a Postgres-backed migration round trip in CI.</li>
-    <li>Live on free-tier hosting with a client that handles the cold start, and a deploy path that only starts from green main.</li>
+    <li>Live on free-tier hosting with a client that handles the cold start, and an API deploy that only starts from green main.</li>
   </ul>
 
   <h2>What I would do differently next</h2>

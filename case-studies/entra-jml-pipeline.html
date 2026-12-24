@@ -51,7 +51,7 @@
     <span>Azure Functions</span><span>Microsoft Graph API</span><span>Terraform</span><span>Python</span><span>Event Grid</span><span>Managed identity</span><span>GitHub Actions (OIDC)</span>
   </div>
   <ul class="facts">
-    <li><b>0</b><span>stored credentials: no secret, storage key or connection string</span></li>
+    <li><b>0</b><span>stored credentials: no secret, storage key or storage connection string</span></li>
     <li><b>223</b><span>tests, none of which touch a network</span></li>
     <li><b>4</b><span>Graph permissions, each traced to a call the code makes</span></li>
     <li><b>2</b><span>identities: one runs the pipeline, one can only deploy it</span></li>
@@ -129,7 +129,7 @@
   <h2>Run it twice, nothing changes</h2>
   <p>That is the property the design is built around, and it holds at two levels. The parser queues only what differs from the last export, so a repeat upload queues nothing. And if a message is delivered twice anyway, every step in the processor reads the directory first and acts only on the difference.</p>
   <figure class="terminal">
-    <figcaption><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>the same files, twice<span class="t-note">from the sandbox tenant; made-up employees</span></figcaption>
+    <figcaption><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>the same files, twice<span class="t-note">from the sandbox tenant; made-up employees, condensed</span></figcaption>
     <pre tabindex="0" role="region" aria-label="The same files, twice"><span class="t-p">#</span> <span class="t-c">day 1, 20 people: first run, then again</span>
 <span class="t-o">Summary: 84 done, 0 would, 0 skipped, 0 failed</span>
 <span class="t-hl">Summary: 0 done, 0 would, 84 skipped, 0 failed</span>
@@ -165,7 +165,7 @@
       <tr><td>Row-level validation</td><td>One bad row stopping everyone else, or reading as a departure</td></tr>
       <tr><td>Managed groups only</td><td>Undoing access the pipeline never granted</td></tr>
       <tr><td>Dry run</td><td>Finding out what a change does by making it. Every step is recorded as &ldquo;would&rdquo;, and the snapshot is not advanced</td></tr>
-      <tr><td>Poison queue and alert</td><td>A change that failed five times going unnoticed</td></tr>
+      <tr><td>Poison queue and Azure Monitor alert</td><td>A change that failed five times going unnoticed</td></tr>
       <tr><td>Audit table</td><td>Not being able to say what was done to whom, and which file caused it</td></tr>
       <tr><td>Disabled, never deleted</td><td>An offboarding that cannot be reversed</td></tr>
     </tbody>
@@ -195,7 +195,7 @@
   <ul>
     <li>Uploading a CSV creates accounts with no manual step. Event Grid called the parser six seconds after the upload, and the deployed pipeline has since created, moved and offboarded accounts in the sandbox, with each change read back through Graph to check.</li>
     <li>The plan&rsquo;s three failure scenarios were run for real, not only in tests. A malformed row was rejected without touching that person. A nonexistent manager failed five times, was audited and moved to the poison queue, and the alert fired. A file with half the company missing was refused, and every account was still enabled afterwards.</li>
-    <li>Six pull requests, each reviewed before merging, and CI now gates every merge. The deploy workflow signs in through OIDC as an identity that can do exactly one thing, and waits for an approval before it does it.</li>
+    <li>Six merged pull requests, and CI now gates every merge. The deploy workflow signs in through OIDC as an identity that can do exactly one thing, and waits for an approval before it does it.</li>
     <li>The managed identity needed four Graph permissions, and one I had expected to need turned out to be unnecessary. It holds nothing it does not use.</li>
   </ul>
 
@@ -203,7 +203,8 @@
   <ul>
     <li>Read from the HR system&rsquo;s API or Entra&rsquo;s inbound provisioning API instead of a CSV drop. The file is a stand-in for a feed.</li>
     <li>Issue a Temporary Access Pass to each new hire. Today a new account gets a random password that nobody is shown, which is safe and not yet useful.</li>
-    <li>Decide what a rehire means. A returning leaver&rsquo;s disabled account is deliberately left alone, which is the cautious answer and not a complete one.</li>
+    <li>Decide what a rehire means. A returning leaver&rsquo;s account stays disabled, but the pipeline currently adds its groups back, which it should not.</li>
+    <li>Finish the quiet failures. A review found cases such as a terminated row with blank fields being rejected, so that person is not offboarded. The fixes, including the rehire one, are in <a href="https://github.com/pobrienDev/entra-jml-pipeline/pull/7" target="_blank" rel="noopener">an open pull request</a>.</li>
     <li>Put the storage account and the Function app behind private endpoints, and have a second person approve any change to the department map, since that file decides who gets what access.</li>
     <li>Tighten the alert. It evaluates every fifteen minutes, which is fine for a sandbox and slow for a failed offboarding.</li>
   </ul>

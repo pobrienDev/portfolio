@@ -46,14 +46,14 @@
 <article>
   <p class="eyebrow">Case study &middot; Infrastructure as code</p>
   <h1>Moving an Entra ID identity layer from portal clicks to Terraform</h1>
-  <p class="lede">Two of my Graph API automation tools started with the same hand-built setup: register an app, add permissions, grant consent, create a secret, paste it into a <span class="mono">.env</span>. I replaced that with versioned, reviewable code, then let it grow into the identity foundation for two more repos.</p>
+  <p class="lede">Setting up an app for a Graph API tool usually means the same work by hand: register it, add permissions, grant consent, create a secret, paste it into a <span class="mono">.env</span>. In my own sandbox tenant, I rebuilt that setup as versioned, reviewable code, then let it grow into the identity foundation for two more repos.</p>
   <div class="stack-tags">
     <span>Terraform</span><span>Azure</span><span>Microsoft Entra ID</span><span>Azure Key Vault</span><span>GitHub Actions (OIDC)</span><span>Microsoft Graph</span>
   </div>
   <ul class="facts">
-    <li><b>47</b><span>resources managed across two root modules</span></li>
+    <li><b>48</b><span>resources managed across two root modules</span></li>
     <li><b>4</b><span>pipeline identities, zero stored secrets</span></li>
-    <li><b>0</b><span>tenant identifiers in a public repo and its CI logs</span></li>
+    <li><b>5</b><span>scoped Graph permissions on the tool&rsquo;s app registration</span></li>
     <li><b>~9 hrs</b><span>five planned sessions, then one refactor</span></li>
   </ul>
 
@@ -64,7 +64,7 @@
   <h2>Constraints</h2>
   <ul>
     <li><b>A personal tenant only.</b> Everything runs in my own Entra ID tenant and an Azure free-tier subscription, never an employer's.</li>
-    <li><b>Public from the start.</b> The repo is a portfolio piece, so it has to be public, which means no tenant, subscription, client or object IDs, no tenant domain, and no resource names that encode any of those, anywhere in the history or in CI logs.</li>
+    <li><b>Public from the start.</b> The repo is a portfolio piece, so it has to be public. The aim is no tenant, subscription, client or object IDs, no tenant domain, and no resource names that encode any of those, anywhere in the history or in CI logs.</li>
     <li><b>Five resources, at first.</b> The plan fixed scope at a resource group, an app registration with permissions, a service principal with consent, a Key Vault for the secret, and remote state. If a sixth looked tempting, that was the signal to write the README instead.</li>
   </ul>
 
@@ -230,7 +230,7 @@ assertion subject 'repo:owner@&lt;id&gt;/entra-terraform@&lt;id&gt;:ref:refs/hea
   <ul>
     <li>Every resource applied against a real tenant, with the drift exercise and apply output in the README as evidence.</li>
     <li>Pull requests get a redacted plan comment within about a minute, from an identity that holds no write roles and no secret.</li>
-    <li>Three audits of the public surface (every commit, every workflow log, pull request text and repository metadata) found zero tenant identifiers. The only GUIDs in CI logs were GitHub's own runner temp-file names and Microsoft trace IDs.</li>
+    <li>Plan output goes through a tested redaction script before it is posted. It once missed one kind of identifier, app role assignment IDs, because they are encoded and do not look like GUIDs. The fix added a rule for them.</li>
     <li>The repo is now the identity layer that two other public projects authenticate through.</li>
   </ul>
 

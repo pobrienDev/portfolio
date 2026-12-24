@@ -46,7 +46,7 @@
 <article>
   <p class="eyebrow">Case study &middot; Policy as code</p>
   <h1>Conditional Access policies that change through a reviewed pull request</h1>
-  <p class="lede">Conditional Access is the front door of a Microsoft Entra tenant, and it is normally edited by hand in a portal where one wrong checkbox can lock out every administrator. I built a seven-policy baseline in Terraform and built the pipeline around it so that a dangerous change cannot merge, a merged change cannot apply without a human, and a portal edit cannot go unnoticed.</p>
+  <p class="lede">Conditional Access is the front door of a Microsoft Entra tenant, and it is normally edited by hand in a portal where one wrong checkbox can lock out every administrator. I built a seven-policy baseline in Terraform and built the pipeline around it so that a dangerous change fails a required check, a merged change waits for an approval before it applies, and a portal edit to any of these policies shows up in the daily drift check.</p>
   <div class="stack-tags">
     <span>Terraform</span><span>Microsoft Entra ID</span><span>Python</span><span>GitHub Actions (OIDC)</span><span>Policy as code</span>
   </div>
@@ -119,7 +119,7 @@
     }
 
 Plan: 0 to add, 1 to change, 0 to destroy.
-<span class="t-o">Guardrails: FAILED &mdash; the pull request cannot merge.</span></pre>
+<span class="t-o">Guardrails: FAILED</span></pre>
   </figure>
 
   <h2>The pipeline</h2>
@@ -134,7 +134,7 @@ Plan: 0 to add, 1 to change, 0 to destroy.
   <p>All four plans run through one composite action, so there is a single definition of how the repository initialises and plans. The logs are public, so every line of Terraform output passes through a redaction script, which masks GUIDs, tenant domains, storage names and IP ranges and has its own tests. The plan JSON never leaves the runner.</p>
 
   <h2>The bug that made the safety net decorative</h2>
-  <p>In a cleanup pass about two weeks after the first version shipped, I found that the guardrail step had never been able to fail a pull request. The step piped the script's output through <code>tee</code> so it would show in the log, and GitHub's default shell for <code>run</code> steps does not set <code>pipefail</code>. The step's exit status was <code>tee</code>'s, which is always zero. Every guardrail check had been green, including the ones that should not have been.</p>
+  <p>In a cleanup pass about two weeks after the first version shipped, I found that the guardrail step had never been able to fail a pull request. The step piped the script's output through <code>tee</code> so it would show in the log, and GitHub's default shell for <code>run</code> steps does not set <code>pipefail</code>. The step's exit status was <code>tee</code>'s, which is always zero. No bad change had got through, but one would still have shown green.</p>
   <p>The fix captured the script's exit code explicitly. The more important fix was proving it: a throwaway pull request that strips CA004's break-glass exclusion, which must go red and must say <b>Guardrails: FAILED</b> in its comment. It does. The pull request was closed without merging and stays in the history as the record that the net catches. A safety control that has never been seen to fail has not been tested.</p>
   <figure class="terminal">
     <figcaption><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>the throwaway PR's checks</figcaption>
@@ -146,9 +146,9 @@ Plan: 0 to add, 1 to change, 0 to destroy.
   <h2>Outcomes</h2>
   <ul>
     <li>The full seven-policy baseline is deployed to a real tenant in report-only, every policy excluding the break-glass group, with the exclusion enforced by a machine rather than a checklist.</li>
-    <li>Every policy change has gone through a pull request; since the pipeline landed, every one has carried a redacted plan and a guardrail verdict. Eleven PRs landed in the first day; the cleanup that found the <code>tee</code> bug was the twelfth.</li>
+    <li>Every policy change has gone through a pull request, and every pull request since the pipeline landed has carried a redacted plan and a guardrail verdict. Eleven PRs landed in the first day; the cleanup that found the <code>tee</code> bug was the twelfth.</li>
     <li>The daily drift check has run green every day since it was enabled. It has not had to open an issue yet, which is the point: the day it does, the diff is already redacted and waiting.</li>
-    <li>The write permission for the tenant's front door is reachable from exactly one place, and that place requires a named human to click approve.</li>
+    <li>The write permission for the tenant's front door is reachable from exactly one place, and that place waits for an approval.</li>
   </ul>
 
   <h2>What comes next, and what I would do differently in production</h2>

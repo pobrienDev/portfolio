@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Case study: Employee provisioning tool — Patrick O'Brien</title>
-<meta name="description" content="A Python CLI that turns an HR form into Entra ID onboarding and lockout-first offboarding through the Microsoft Graph API: app-only auth with scoped permissions, dry-run everywhere, an audit log, and 246 offline tests.">
+<meta name="description" content="A Python CLI that turns an HR form into Entra ID onboarding and lockout-first offboarding through the Microsoft Graph API: app-only auth with scoped permissions, dry-run everywhere, an audit log, and 263 offline tests.">
 <link rel="canonical" href="https://pobriendev.github.io/portfolio/case-studies/employee-provisioning-tool.html">
 <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
@@ -52,7 +52,7 @@
   </div>
   <ul class="facts">
     <li><b>8</b><span>commands, from discover to terminate</span></li>
-    <li><b>246</b><span>offline tests, up from 8 at the first release</span></li>
+    <li><b>263</b><span>offline tests, up from 8 at the first release</span></li>
     <li><b>3</b><span>scoped Graph application permissions at the core, each checked against Microsoft&rsquo;s reference</span></li>
     <li><b>0</b><span>secrets, credentials or personal data in the repository</span></li>
   </ul>
@@ -65,7 +65,7 @@
 
   <div class="decision"><p><b>App-only authentication at the core, operator sign-in only where it has to be.</b> The tool authenticates as an app registration with client credentials, so it can only ever touch the tenant it is configured for, and every write command prints that tenant's ID and domain before doing anything. The exceptions are deliberate and opt-in: Exchange distribution lists, shared-mailbox conversion and drafts in the operator's own mailbox run as the signed-in operator behind explicit flags, borrowing the operator's rights for that moment instead of enlarging the app's.</p></div>
 
-  <div class="decision"><p><b>Scoped permissions means reading the reference, not taking the first one that works.</b> The app registration is documented with three application permissions for its core job, and each was chosen against Microsoft's Graph reference. <code>GroupMember.ReadWrite.All</code> rather than <code>Group.ReadWrite.All</code>, because the tool adds and removes members and never needs to create, delete or reconfigure a group. <code>User.RevokeSessions.All</code> because it is the only application permission the reference lists for session revocation. Password-profile writes and sign-in activity reads are added only if a feature needs them, and the tenant-wide application form of a permission is never taken where a delegated one does the job. The sandbox registration in my <a href="entra-terraform.html">infrastructure case study</a> is managed by Terraform and grants this same list, narrowed from a broader group permission once the production registration had proven it.</p></div>
+  <div class="decision"><p><b>Scoped permissions means reading the reference, not taking the first one that works.</b> The app registration is documented with three application permissions for its core job, and each was chosen against Microsoft's Graph reference. <code>GroupMember.ReadWrite.All</code> rather than <code>Group.ReadWrite.All</code>, because the tool adds and removes members and never needs to create, delete or reconfigure a group. <code>User.RevokeSessions.All</code> because it is the only application permission the reference lists for session revocation. Password-profile writes and sign-in activity reads are added only if a feature needs them. The <code>reuse</code> command does: it needs two more permissions and the User Administrator role, to reset the password and clear the previous holder&rsquo;s MFA. The tenant-wide application form of a permission is never taken where a delegated one does the job. The sandbox registration in my <a href="entra-terraform.html">infrastructure case study</a> is managed by Terraform and grants the same three plus two read permissions, narrowed from a broader group permission once the production registration had proven it.</p></div>
 
   <div class="decision"><p><b>Lockout first.</b> Offboarding disables the account and revokes every session before any cleanup, and the tests pin that order. If anything fails later in the run, the person is already out. Related: a failed shared-mailbox conversion leaves the licenses in place, because unlicensing an unconverted mailbox starts its deletion clock.</p></div>
 
@@ -104,8 +104,8 @@ Terminating:
   <ul>
     <li>Onboarding and offboarding each run as one reviewed command instead of a portal walkthrough, with the same steps every time.</li>
     <li>The departure path cannot leave a working login behind by accident: lockout is the first action, and the follow-ups it tracks, distribution-list removals and directory roles, fail the run until they are done.</li>
-    <li>246 offline tests on two Python versions, green on every push to main, and a suite that has been shown to catch the mistakes it exists to catch.</li>
-    <li>Two sibling projects grew out of it: a published CLI that flags stale accounts, and the Terraform that provisions the identity the tool runs as.</li>
+    <li>263 offline tests on two Python versions, green on every push to main, and a suite that has been shown to catch the mistakes it exists to catch.</li>
+    <li>Two sibling projects grew out of it: a published CLI that flags stale accounts, and Terraform that recreates its app registration in my personal sandbox tenant.</li>
   </ul>
 
   <h2>What I would do differently next</h2>
