@@ -98,9 +98,11 @@
     function label(n, text, href, cls){
       var el = document.createElement('a');
       el.className = 'fx-map-label mono ' + cls; el.textContent = text; el.href = href;
+      el.draggable = false;                     // dragging from a name turns the map, not the link
       el.addEventListener('click', function(e){
-        if(mini){ if(dragged || n.here){ e.preventDefault(); } return; }       // a real link: let it go to its page
-        e.preventDefault(); if(!dragged){ activate(n); }
+        var turned = dragged && e.detail !== 0;   // the end of a drag, not a key press on the link
+        if(mini){ if(turned || n.here){ e.preventDefault(); } return; }       // a real link: let it go to its page
+        e.preventDefault(); if(!turned){ activate(n); }
       });
       el.addEventListener('pointerenter', function(){ hot = n; });
       el.addEventListener('pointerleave', function(){ if(hot === n){ hot = null; } });
@@ -209,9 +211,11 @@
     }
     function local(e){ var r = stage.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
     stage.addEventListener('pointerdown', function(e){
+      if(e.button !== 0){ return; }
       drag = { x: e.clientX, y: e.clientY, ry: rot0, rx: rotX, t: e.pointerType }; dragged = false; turning = false;
     });
     window.addEventListener('pointermove', function(e){
+      if(drag && e.pointerType === 'mouse' && !(e.buttons & 1)){ endDrag(); }   // the release happened somewhere else
       if(drag){
         var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
         if(Math.abs(dx) > 4 || Math.abs(dy) > 4){ dragged = true; stage.classList.add('is-dragging'); }
@@ -497,7 +501,7 @@
       if(!txt){ return; }
       var doc = new DOMParser().parseFromString(txt, 'text/html');
       map = buildMap([].slice.call(doc.querySelectorAll('#projectGrid .project-card')), { home: homeUrl.replace(/index\.html$/, '') });
-      if(map && running){ map.resize(); }
+      if(map && on){ map.resize(); }            // also when the tab is hidden, so the map is there on return
     }).catch(function(){});
   }
 
@@ -805,6 +809,16 @@
       kick += 520;                          // a short burst forward when the track changes
       if(map){ map.focus(filterT); }
     });
+  });
+  // Coming back with the Back button can restore this page as it was left. The filter restarts on
+  // "All" (see index.html), so the map and colours do too, and a 3D choice made elsewhere is applied.
+  window.addEventListener('pageshow', function(e){
+    if(!e.persisted){ return; }
+    filterT = 'all'; window.clearTimeout(flashTimer); setTint('all');
+    if(map){ map.focus('all'); }
+    var now = null;
+    try{ now = window.localStorage.getItem('fx3d'); }catch(err){}
+    if(now && (now === 'on') !== on){ on = !on; label(); if(on){ start(); } else { stop(); } }
   });
   btn.addEventListener('click', function(){
     on = !on; label();
