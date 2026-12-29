@@ -60,7 +60,7 @@
   <ul class="facts">
     <li><b>4</b><span>states: healthy, failed, overdue, pending</span></li>
     <li><b>1</b><span>final report stored per job and scheduled slot</span></li>
-    <li><b>410</b><span>tests: 336 backend, 74 frontend</span></li>
+    <li><b>444</b><span>tests: 370 backend, 74 frontend</span></li>
     <li><b>0</b><span>background processes needed to notice a missed run</span></li>
   </ul>
 
@@ -70,6 +70,7 @@
 
   <h2>How it works</h2>
   <p>Each job is registered with a first scheduled time, an interval, and a grace period. A scheduler such as cron starts the job; the monitor never does. A small reporter wraps the job, runs it once, and sends one report. The API compares the reports with the schedule, and the dashboard shows the result.</p>
+  <p>A separate alert checker, run every minute by the same scheduler, works out each job&rsquo;s state the same way and sends a Slack message when it first sees a job overdue or failed for a slot.</p>
   <p>For an hourly job that starts at 09:00, has five minutes of grace, and never reports:</p>
   <table aria-label="State of an hourly job that never reports">
     <thead><tr><th scope="col">Time</th><th scope="col">State</th><th scope="col">Why</th></tr></thead>
@@ -93,6 +94,8 @@
 
   <div class="decision"><p><b>Retrying is always safe.</b> When a connection drops, the sender cannot tell whether its report arrived. The reporter sends the same report again, up to three times in all. The API recognises an identical report and returns the original instead of storing a second one. A different report under the same run ID is refused.</p></div>
 
+  <div class="decision"><p><b>An alert is recorded only after Slack accepts it.</b> If a send fails, the next check tries again. The cost is that a message can sometimes arrive twice, when Slack&rsquo;s answer or the record is lost. Recording first would avoid the repeat, but a failed send would then be dropped without anyone knowing.</p></div>
+
   <div class="decision"><p><b>The slot is fixed before the work starts.</b> A slow job that finishes after the next slot begins still reports against the slot it was run for.</p></div>
 
   <div class="decision"><p><b>Reports leave out sensitive detail.</b> The example job names the line of a CSV that failed, but not its contents or the file&rsquo;s path. The traceback of an unexpected error is printed locally and not sent. Validation errors from the API leave out the rejected values.</p></div>
@@ -112,14 +115,15 @@
   <h2>Outcomes</h2>
   <ul>
     <li>A missed run shows as overdue as soon as its grace period ends, and stays visible through the next one.</li>
-    <li>336 backend tests, including the exact deadline and two identical reports sent at the same moment, and 74 frontend tests. CI runs them all on every pull request.</li>
+    <li>370 backend tests, including the exact deadline and two identical reports sent at the same moment, and 74 frontend tests. CI runs them all on every pull request.</li>
     <li>The demo seeds one job in each state, so the whole path from overdue to recovered can be tried in a few minutes.</li>
   </ul>
 
   <h2>Limitations</h2>
   <ul>
     <li>It runs locally, on synthetic data. Reads have no sign-in, so hosting it would need that and encrypted connections first.</li>
-    <li>There are no alerts yet. Someone has to check the dashboard, which makes alerts the first thing to add.</li>
+    <li>Alerts go to one Slack webhook. They have been tested against a local stand-in for Slack, not a real channel.</li>
+    <li>Slots missed while the alert checker is stopped are not announced later, and nothing is sent when a job recovers.</li>
     <li>Schedules are fixed UTC intervals: no cron expressions, calendars, or local time zones.</li>
   </ul>
 
