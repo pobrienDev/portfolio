@@ -980,7 +980,8 @@ many-to-many merge  log gate        NOTE only  3
           <ul>
             <li>Each job has a schedule and a grace period, and sends one report per run. The dashboard shows it as healthy, failed, overdue, or pending, with its run history and logs. It runs locally on synthetic demo data.</li>
             <li>State is worked out from the clock on every read instead of being stored, so a job turns overdue on time without a background process.</li>
-            <li>Retries are safe: the same report sent twice is stored once, and a database constraint allows one report per scheduled run. 336 backend and 74 frontend tests run in CI.</li>
+            <li>Retries are safe: the same report sent twice is stored once, and a database constraint allows one report per scheduled run.</li>
+            <li>A checker run every minute sends a Slack alert when a job is overdue or failed, and tries again if Slack does not accept it. 370 backend and 74 frontend tests run in CI.</li>
           </ul>
           <p class="fix-note"><span class="fix-label">Recent fix</span>One kind of cancellation made a job exit with an error but send no report, so it showed as overdue instead of failed. It is now reported as failed, with a test that failed before the fix. <a href="https://github.com/pobrienDev/automation-run-monitor/pull/12" target="_blank" rel="noopener">See the PR &#8599;</a></p>
         </div>
